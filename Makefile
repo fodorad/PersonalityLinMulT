@@ -1,13 +1,14 @@
 .PHONY: install dev install-docs train preprocess fix lint type-check test docs docs-serve docs-deploy check clean help \
         preprocess-fi vdets-fi tracks-fi transcript-fi \
         acoustic-wavlm-fi acoustic-emotion2vec-fi acoustic-fi \
+        acoustic-egemaps-fi normalize-egemaps-fi hdf5-fi-exp-egemaps \
         textual-xlm-roberta-fi textual-mmbert-fi textual-fi \
         visual-marlin-fi visual-dinov2-fi visual-emotieffnet-fi visual-farl-fi visual-fi \
         features-fi hdf5-fi hdf5-fi-smoke pipeline-fi push-fi-h5 pull-fi-h5 push-hf-card \
         push-champion-model pull-champion-model push-hf-model-card \
         train-fi-bigfive train-fi-interview train-fi-bigfive-mult \
         train-fi-a train-fi-wavlm train-fi-emotion2vec train-fi-audio-group lr-find-fi-wavlm \
-        train-fi-windows train-fi-smoke ablation ablation-smoke mlflow-ui \
+        train-fi-windows train-fi-smoke train-fi-random-l1 ablation ablation-smoke mlflow-ui \
         register-models promote-champion serve-model \
         build-serve-docker run-serve-docker \
         gcloud-setup push-serve-gcloud deploy-serve-cloudrun \
@@ -15,7 +16,8 @@
         export-wavlm-onnx push-wavlm-onnx export-dinov2-onnx push-dinov2-onnx \
         export-mmbert-onnx push-mmbert-onnx export-xlm-roberta-onnx push-xlm-roberta-onnx \
         export-emotieffnet-onnx push-emotieffnet-onnx export-farl-onnx push-farl-onnx \
-        export-emotion2vec-onnx push-emotion2vec-onnx
+        export-emotion2vec-onnx push-emotion2vec-onnx \
+        baseline-fi-mean acoustic-wavlm-random-fi probe-fi-egemaps
 
 help:
 	@echo "Dev (modify files):  fix"
@@ -28,12 +30,15 @@ help:
 	@echo "                     visual-marlin-fi | visual-dinov2-fi | visual-emotieffnet-fi |"
 	@echo "                     visual-farl-fi | visual-fi |"
 	@echo "                     features-fi | hdf5-fi | hdf5-fi-smoke | pipeline-fi"
+	@echo "FI eGeMAPS exp:      acoustic-egemaps-fi | normalize-egemaps-fi | hdf5-fi-exp-egemaps"
 	@echo "FI artifact (HF):    push-fi-h5 | pull-fi-h5"
 	@echo "FI model weights (HF): push-champion-model MODEL_ID=... CKPT=... |"
 	@echo "                     pull-champion-model MODEL_ID=... | push-hf-model-card"
 	@echo "FI training:         train-fi-bigfive | train-fi-interview | train-fi-bigfive-mult |"
 	@echo "                     train-fi-windows | train-fi-smoke | mlflow-ui"
 	@echo "FI audio group:      train-fi-a | train-fi-wavlm | train-fi-emotion2vec | train-fi-audio-group"
+	@echo "FI baselines:        baseline-fi-mean | train-fi-random-l1"
+	@echo "FI eGeMAPS probe:    acoustic-wavlm-random-fi | probe-fi-egemaps"
 	@echo "FI LR range test:    lr-find-fi-wavlm"
 	@echo "FI ablation:         ablation-smoke | ablation"
 	@echo "Model deployment:    register-models | promote-champion MODEL=... VERSION=... |"
@@ -131,7 +136,31 @@ acoustic-wavlm-fi:
 acoustic-emotion2vec-fi:
 	uv run python personalitylinmult/preprocess/fi/acoustic_emotion2vec.py
 
+# Random-init WavLM layer 9 on the probe control subset (run `make probe-fi-egemaps`
+# once first: it writes the subset CSV). Control for the eGeMAPS linear probe.
+acoustic-wavlm-random-fi:
+	uv run python personalitylinmult/preprocess/fi/acoustic_wavlm.py --random-init --seed 42 \
+		--label-csv data/processed/FI/label_probe_subset.csv \
+		--wavlm-dir data/processed/FI/wavlm_baseplus_l9_random $(ARGS)
+
+# WavLM layer 9 <-> eGeMAPS ridge probe with controls; results in results/FI/probe/.
+probe-fi-egemaps:
+	uv run python -m personalitylinmult.probe.egemaps_probe $(ARGS)
+
 acoustic-fi: acoustic-wavlm-fi acoustic-emotion2vec-fi
+
+# ── FI eGeMAPS experiment (not part of acoustic-fi / pipeline-fi) ─────────────
+# Raw LLDs -> train-only z-score -> separate exp_egemaps.h5 (gitignored, never
+# published). Run in this order; fi.h5 is never modified.
+acoustic-egemaps-fi:
+	uv run python personalitylinmult/preprocess/fi/acoustic_egemaps.py $(ARGS)
+
+normalize-egemaps-fi:
+	uv run python -m personalitylinmult.data.egemaps \
+		--names-file data/processed/FI/egemaps_names.json $(ARGS)
+
+hdf5-fi-exp-egemaps:
+	$(MAKE) hdf5-fi FI_DATA_CONFIG=config/FI/data/wavlm_egemaps.yaml
 
 textual-xlm-roberta-fi:
 	uv run python personalitylinmult/preprocess/fi/textual_xlm_roberta.py
@@ -436,6 +465,10 @@ train-fi-interview:
 		--data $(FI_DATA_CONFIG) --model $(FI_MODEL_CONFIG) \
 		--train config/FI/train/interview.yaml $(ARGS)
 
+# Train-mean predictor: what "learn nothing" scores on test (no training).
+baseline-fi-mean:
+	uv run python -m personalitylinmult.train.mean_baseline $(ARGS)
+
 # The MulT baseline: identical to LinMulT but for softmax attention.
 train-fi-bigfive-mult:
 	$(MAKE) train-fi-bigfive FI_MODEL_CONFIG=config/FI/model/mult.yaml
@@ -470,6 +503,17 @@ train-fi-emotion2vec:
 		ARGS="--set train.mlflow.experiment_name=fi_lint_emotion2vec $(ARGS)"
 
 train-fi-audio-group: train-fi-a train-fi-wavlm train-fi-emotion2vec
+
+# Random-input baseline: the wavlm LinT recipe, but features are N(0,1) noise
+# (resampled on every train access) and the loss is l1. Experiment, not promoted.
+train-fi-random-l1:
+	PYTORCH_MPS_HIGH_WATERMARK_RATIO=$(PYTORCH_MPS_HIGH_WATERMARK_RATIO) \
+	PYTORCH_MPS_LOW_WATERMARK_RATIO=$(PYTORCH_MPS_LOW_WATERMARK_RATIO) \
+	uv run python -m personalitylinmult.train.noise_baseline \
+		--data config/FI/data/wavlm.yaml --model config/FI/model/lint.yaml \
+		--train config/FI/train/bigfive.yaml \
+		--set train.loss=l1 --set data.batch_size=256 \
+		--set train.mlflow.experiment_name=fi_lint_random-l1 $(ARGS)
 
 # LR range test: probes a wide LR sweep and suggests a peak learning rate for
 # a run, saving a loss-vs-lr plot under that run's own results dir (does not
