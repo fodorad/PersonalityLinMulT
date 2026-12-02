@@ -459,6 +459,8 @@ above runs it live on free ZeroGPU-tier hardware, and `PersonalityModel
 `pip install` — Cloud Run is just one deployment surface among several, not
 the only way to reach this champion.
 
+Step-by-step setup and teardown for **GCP Cloud Run** and **AWS Lambda** (no secrets, fully reproducible): [`docs/deployment.md`](docs/deployment.md).
+
 # Documentation
 
 Full API reference (Sphinx + autoapi) and the dataset guide:

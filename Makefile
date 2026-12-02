@@ -11,7 +11,8 @@
         train-fi-windows train-fi-smoke train-fi-random-l1 ablation ablation-smoke mlflow-ui \
         register-models promote-champion serve-model \
         build-serve-docker run-serve-docker \
-        gcloud-setup push-serve-gcloud deploy-serve-cloudrun \
+        gcloud-setup push-serve-gcloud deploy-serve-cloudrun gcloud-teardown \
+        aws-setup build-serve-lambda push-serve-aws deploy-serve-lambda aws-teardown \
         export-champion-onnx push-champion-onnx benchmark-onnx \
         export-wavlm-onnx push-wavlm-onnx export-dinov2-onnx push-dinov2-onnx \
         export-mmbert-onnx push-mmbert-onnx export-xlm-roberta-onnx push-xlm-roberta-onnx \
@@ -45,7 +46,8 @@ help:
 	@echo "                     serve-model MODEL=..."
 	@echo "Serve (Docker/ONNX): build-serve-docker | run-serve-docker"
 	@echo "Cloud Run deploy:    gcloud-setup GCP_PROJECT=... | push-serve-gcloud GCP_PROJECT=... |"
-	@echo "                     deploy-serve-cloudrun GCP_PROJECT=..."
+	@echo "                     deploy-serve-cloudrun GCP_PROJECT=... | gcloud-teardown GCP_PROJECT=..."
+	@echo "AWS Lambda deploy:   aws-setup | build-serve-lambda | push-serve-aws | deploy-serve-lambda | aws-teardown"
 	@echo "ONNX export:         export-champion-onnx CKPT=... | push-champion-onnx MODEL_ID=... |"
 	@echo "                     benchmark-onnx CKPT=... ONNX_OUT=... | export-wavlm-onnx |"
 	@echo "                     push-wavlm-onnx | export-dinov2-onnx | push-dinov2-onnx |"
@@ -689,6 +691,71 @@ deploy-serve-cloudrun:
 		--max-instances=3 \
 		--set-env-vars MODEL_ID=$(SERVE_MODEL_ID) \
 		--allow-unauthenticated
+
+gcloud-teardown:
+	@test -n "$(GCP_PROJECT)" || (echo "GCP_PROJECT is required" && exit 1)
+	gcloud run services delete $(CLOUDRUN_SERVICE) --region $(GCP_REGION) --project $(GCP_PROJECT) --quiet || true
+	gcloud artifacts repositories delete $(AR_REPO) --location $(GCP_REGION) --project $(GCP_PROJECT) --quiet || true
+
+# ── AWS Lambda deployment ────────────────────────────────────────────────────────
+# AWS equivalent of the Cloud Run flow: a container-image Lambda behind a
+# Function URL (true scale-to-zero, pay per request). Authenticate first with
+# `aws configure sso` / `aws sso login` (never put keys in this repo). Full
+# walkthrough, limits and cost notes: docs/deployment.md.
+#   make aws-setup && make build-serve-docker && make build-serve-lambda \
+#     && make push-serve-aws && make deploy-serve-lambda
+AWS_REGION ?= eu-west-1
+ECR_REPO ?= personalitylinmult
+LAMBDA_IMAGE ?= personalitylinmult-serve:lambda
+LAMBDA_ROLE ?= personalitylinmult-lambda
+LAMBDA_MEMORY ?= 8192
+LAMBDA_FUNCTION = personalitylinmult-$(subst _,-,$(MODEL))
+AWS_ACCOUNT_ID = $(shell aws sts get-caller-identity --query Account --output text)
+ECR_REGISTRY = $(AWS_ACCOUNT_ID).dkr.ecr.$(AWS_REGION).amazonaws.com
+ECR_IMAGE = $(ECR_REGISTRY)/$(ECR_REPO):$(subst _,-,$(MODEL))
+
+aws-setup:
+	aws ecr create-repository --repository-name $(ECR_REPO) --region $(AWS_REGION) || true
+	aws iam create-role --role-name $(LAMBDA_ROLE) \
+		--assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}' || true
+	aws iam attach-role-policy --role-name $(LAMBDA_ROLE) \
+		--policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+build-serve-lambda:
+	docker build --platform linux/amd64 --provenance=false \
+		-f deploy/Dockerfile.lambda --build-arg BASE_IMAGE=$(SERVE_IMAGE) -t $(LAMBDA_IMAGE) .
+
+push-serve-aws:
+	aws ecr get-login-password --region $(AWS_REGION) | docker login --username AWS --password-stdin $(ECR_REGISTRY)
+	docker tag $(LAMBDA_IMAGE) $(ECR_IMAGE)
+	docker push $(ECR_IMAGE)
+
+# Creates the function on first run, updates it afterwards. The IAM role needs
+# ~10 s to propagate after aws-setup; re-run if create-function complains.
+deploy-serve-lambda:
+	aws lambda create-function --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) \
+		--package-type Image --code ImageUri=$(ECR_IMAGE) \
+		--role arn:aws:iam::$(AWS_ACCOUNT_ID):role/$(LAMBDA_ROLE) \
+		--memory-size $(LAMBDA_MEMORY) --ephemeral-storage Size=4096 --timeout 900 \
+		--environment "Variables={MODEL_ID=$(SERVE_MODEL_ID)}" \
+	|| ( aws lambda update-function-code --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) --image-uri $(ECR_IMAGE) )
+	aws lambda wait function-updated --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION)
+	aws lambda create-function-url-config --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) \
+		--auth-type NONE || true
+	aws lambda add-permission --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) \
+		--statement-id url-public --action lambda:InvokeFunctionUrl --principal "*" \
+		--function-url-auth-type NONE || true
+	aws lambda add-permission --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) \
+		--statement-id url-public-invoke --action lambda:InvokeFunction --principal "*" \
+		--invoked-via-function-url || true
+	@aws lambda get-function-url-config --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) --query FunctionUrl --output text
+
+aws-teardown:
+	aws lambda delete-function-url-config --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) || true
+	aws lambda delete-function --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) || true
+	aws ecr delete-repository --repository-name $(ECR_REPO) --region $(AWS_REGION) --force || true
+	aws iam detach-role-policy --role-name $(LAMBDA_ROLE) --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole || true
+	aws iam delete-role --role-name $(LAMBDA_ROLE) || true
 
 # ── Misc ───────────────────────────────────────────────────────────────────────
 

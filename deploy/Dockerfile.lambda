@@ -1,0 +1,16 @@
+# AWS Lambda variant of the serve image: the same FastAPI app (serve.py), plus
+# the AWS Lambda Web Adapter, which translates Lambda invocations (Function URL)
+# into plain HTTP requests against the app on :8080. Build the base image first
+# (`make build-serve-docker`); this layer only adds the adapter and Lambda's
+# filesystem constraints. See docs/deployment.md.
+ARG BASE_IMAGE=personalitylinmult-serve:onnx
+FROM ${BASE_IMAGE}
+
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 /lambda-adapter /opt/extensions/lambda-adapter
+
+ENV AWS_LWA_PORT=8080 \
+    AWS_LWA_READINESS_CHECK_PATH=/ping \
+    # Lambda's filesystem is read-only except /tmp: model weights downloaded
+    # lazily from the HF Hub must land there.
+    HF_HOME=/tmp/hf \
+    XDG_CACHE_HOME=/tmp/cache
