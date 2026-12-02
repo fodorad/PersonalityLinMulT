@@ -11,6 +11,13 @@ Conventional Commits.
 
 ---
 
+## [3.1.1](https://github.com/fodorad/PersonalityLinMulT/compare/v3.1.0...v3.1.1) (2026-12-02)
+
+
+### Documentation
+
+* add GCP and AWS deployment/teardown guide with Lambda image and make targets ([#30](https://github.com/fodorad/PersonalityLinMulT/issues/30)) ([a551a2f](https://github.com/fodorad/PersonalityLinMulT/commit/a551a2f33eb2335edd575245ba45032ffeb2377b))
+
 ## [3.1.0](https://github.com/fodorad/PersonalityLinMulT/compare/v3.0.0...v3.1.0) (2026-11-21)
 
 
