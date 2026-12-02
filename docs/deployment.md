@@ -74,6 +74,13 @@ make deploy-serve-lambda   MODEL=wavlm_best-ccc  # prints the Function URL
 If `create-function` fails with a role error, wait ~10 s and re-run. Test with
 `curl <FUNCTION_URL>ping`.
 
+Security/cost: the Function URL is **public** (no auth), like the Cloud Run
+service. Concurrency is capped at 3 (`put-function-concurrency`, mirrors
+`--max-instances=3`) to bound spend; for a private API change
+`--auth-type` to `AWS_IAM` in the Makefile and drop the `add-permission`
+statements. The Lambda Web Adapter is pinned to version 0.9.1 in
+`deploy/Dockerfile.lambda`; pin by digest for stricter supply-chain control.
+
 Limits and differences from Cloud Run:
 
 - **6 MB request/response payload** on Function URLs: `/predict_audio` and

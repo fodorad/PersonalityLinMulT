@@ -730,7 +730,10 @@ push-serve-aws:
 	docker tag $(LAMBDA_IMAGE) $(ECR_IMAGE)
 	docker push $(ECR_IMAGE)
 
-# Creates the function on first run, updates it afterwards. The IAM role needs
+# Creates the function on first run, updates it afterwards. Public Function URL
+# (auth NONE) mirrors Cloud Run's --allow-unauthenticated; reserved concurrency 3
+# mirrors --max-instances=3 to cap spend. Use --auth-type AWS_IAM for a private API.
+# The IAM role needs
 # ~10 s to propagate after aws-setup; re-run if create-function complains.
 deploy-serve-lambda:
 	aws lambda create-function --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) \
@@ -740,6 +743,9 @@ deploy-serve-lambda:
 		--environment "Variables={MODEL_ID=$(SERVE_MODEL_ID)}" \
 	|| ( aws lambda update-function-code --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) --image-uri $(ECR_IMAGE) )
 	aws lambda wait function-updated --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION)
+	aws lambda put-function-concurrency --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) \
+		--reserved-concurrent-executions 3 \
+	|| echo "WARNING: could not cap concurrency (new accounts have a low quota); request an increase or set it manually"
 	aws lambda create-function-url-config --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) \
 		--auth-type NONE || true
 	aws lambda add-permission --function-name $(LAMBDA_FUNCTION) --region $(AWS_REGION) \
