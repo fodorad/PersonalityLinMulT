@@ -332,6 +332,12 @@ actually succeed.
 
 .. toctree::
    :maxdepth: 1
+   :caption: Deployment
+
+   deployment
+
+.. toctree::
+   :maxdepth: 1
    :caption: Experiments
 
    experiments
