@@ -180,14 +180,18 @@ packages = ["personalitylinmult"]
 # The preprocess scripts are standalone research CLIs needing the heavy
 # extraction stack (whisperx, torchcodec, …). The data layer and the training
 # code are library API and ship.
-exclude = ["personalitylinmult/preprocess", "data/"]
+# "/data/" is anchored: a bare "data/" also matched personalitylinmult/data/
+# and silently dropped the data layer from the published wheel.
+exclude = ["personalitylinmult/preprocess", "/data/"]
 
 [tool.hatch.build.targets.sdist]
 packages = ["personalitylinmult"]
 # The preprocess scripts are standalone research CLIs needing the heavy
 # extraction stack (whisperx, torchcodec, …). The data layer and the training
 # code are library API and ship.
-exclude = ["personalitylinmult/preprocess", "data/"]
+# "/data/" is anchored: a bare "data/" also matched personalitylinmult/data/
+# and silently dropped the data layer from the published wheel.
+exclude = ["personalitylinmult/preprocess", "/data/"]
 
 [tool.uv]
 override-dependencies = [
