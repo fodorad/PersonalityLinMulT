@@ -25,6 +25,7 @@ Submodules
    /autoapi/personalitylinmult/inference/audio_features/index
    /autoapi/personalitylinmult/inference/audio_features_onnx/index
    /autoapi/personalitylinmult/inference/cli/index
+   /autoapi/personalitylinmult/inference/egemaps_features/index
    /autoapi/personalitylinmult/inference/mlflow_pyfunc/index
    /autoapi/personalitylinmult/inference/onnx_benchmark/index
    /autoapi/personalitylinmult/inference/onnx_export/index

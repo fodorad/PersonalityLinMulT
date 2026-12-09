@@ -225,6 +225,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../inference/audio_features/index.html">personalitylinmult.inference.audio_features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../inference/audio_features_onnx/index.html">personalitylinmult.inference.audio_features_onnx</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../inference/cli/index.html">personalitylinmult.inference.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../inference/egemaps_features/index.html">personalitylinmult.inference.egemaps_features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../inference/mlflow_pyfunc/index.html">personalitylinmult.inference.mlflow_pyfunc</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../inference/onnx_benchmark/index.html">personalitylinmult.inference.onnx_benchmark</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../inference/onnx_export/index.html">personalitylinmult.inference.onnx_export</a></li>
@@ -449,23 +450,29 @@ the model’s trait order.</p>
 </dl>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="personalitylinmult.onnx.PersonalityModelONNX.AUDIO_FEATURE_NAMES">
+<span class="sig-name descname"><span class="pre">AUDIO_FEATURE_NAMES</span></span><a class="headerlink" href="#personalitylinmult.onnx.PersonalityModelONNX.AUDIO_FEATURE_NAMES" title="Link to this definition">¶</a></dt>
+<dd><p>Features <a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.predict_from_audio" title="personalitylinmult.onnx.PersonalityModelONNX.predict_from_audio"><code class="xref py py-meth docutils literal notranslate"><span class="pre">predict_from_audio()</span></code></a> can extract from raw audio.</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="personalitylinmult.onnx.PersonalityModelONNX.predict_from_audio">
 <span class="sig-name descname"><span class="pre">predict_from_audio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">audio_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">revision</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/personalitylinmult/onnx.html#PersonalityModelONNX.predict_from_audio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#personalitylinmult.onnx.PersonalityModelONNX.predict_from_audio" title="Link to this definition">¶</a></dt>
 <dd><p>Predict Big Five scores directly from an audio/video file.</p>
-<p>The full pipeline (decode -&gt; WavLM -&gt; LinT -&gt; scores) on ONNX Runtime
-alone – no <code class="docutils literal notranslate"><span class="pre">torch</span></code>, <code class="docutils literal notranslate"><span class="pre">transformers</span></code>, or <code class="docutils literal notranslate"><span class="pre">exordium</span></code> needed.
-<code class="docutils literal notranslate"><span class="pre">ffmpeg</span></code> is still required as an external binary for decoding
-(a subprocess call, not a Python dependency).</p>
-<p>The shared WavLM ONNX graph (<a class="reference internal" href="#personalitylinmult.onnx.WAVLM_ONNX_FILENAME" title="personalitylinmult.onnx.WAVLM_ONNX_FILENAME"><code class="xref py py-data docutils literal notranslate"><span class="pre">WAVLM_ONNX_FILENAME</span></code></a>) downloads
-on first use and is cached on this instance for later calls.</p>
+<p>The full pipeline (decode -&gt; acoustic features -&gt; LinT/LinMulT -&gt; scores)
+for every audio-only model: <code class="docutils literal notranslate"><span class="pre">wavlm</span></code> runs on the shared WavLM ONNX graph
+(<a class="reference internal" href="#personalitylinmult.onnx.WAVLM_ONNX_FILENAME" title="personalitylinmult.onnx.WAVLM_ONNX_FILENAME"><code class="xref py py-data docutils literal notranslate"><span class="pre">WAVLM_ONNX_FILENAME</span></code></a>), <code class="docutils literal notranslate"><span class="pre">egemaps</span></code> on openSMILE with the published
+train-split z-score statistics (see
+<a class="reference internal" href="../inference/egemaps_features/index.html#module-personalitylinmult.inference.egemaps_features" title="personalitylinmult.inference.egemaps_features"><code class="xref py py-mod docutils literal notranslate"><span class="pre">personalitylinmult.inference.egemaps_features</span></code></a>). Neither needs
+<code class="docutils literal notranslate"><span class="pre">torch</span></code>. <code class="docutils literal notranslate"><span class="pre">ffmpeg</span></code> is required as an external binary for decoding.
+Downloaded graphs and statistics are cached on this instance.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>audio_path</strong> (<em>str</em>) – An audio or video file.</p></li>
-<li><p><strong>revision</strong> (<em>str</em><em> | </em><em>None</em>) – HF Hub revision for the WavLM graph
-download; <code class="docutils literal notranslate"><span class="pre">None</span></code> uses the default branch. Ignored on
-subsequent calls once the WavLM session is cached.</p></li>
+<li><p><strong>revision</strong> (<em>str</em><em> | </em><em>None</em>) – HF Hub revision for the shared downloads;
+<code class="docutils literal notranslate"><span class="pre">None</span></code> uses the default branch. Ignored once cached.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -475,10 +482,9 @@ subsequent calls once the WavLM session is cached.</p></li>
 <dd class="field-odd"><p>dict[str, float]</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – If this model’s only feature is not <code class="docutils literal notranslate"><span class="pre">&quot;wavlm&quot;</span></code> – the
-only feature this method currently knows how to extract from
-raw audio. A multi-feature (AVT) champion needs
-<code class="docutils literal notranslate"><span class="pre">predict_from_media</span></code> instead (in progress).</p>
+<dd class="field-even"><p><strong>ValueError</strong> – If this model needs a feature outside
+<a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.AUDIO_FEATURE_NAMES" title="personalitylinmult.onnx.PersonalityModelONNX.AUDIO_FEATURE_NAMES"><code class="xref py py-data docutils literal notranslate"><span class="pre">AUDIO_FEATURE_NAMES</span></code></a> – the AVT model needs
+<a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.predict_from_media" title="personalitylinmult.onnx.PersonalityModelONNX.predict_from_media"><code class="xref py py-meth docutils literal notranslate"><span class="pre">predict_from_media()</span></code></a> instead.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -489,6 +495,34 @@ raw audio. A multi-feature (AVT) champion needs
 <dd><p>Feature order the full multimodal (AVT) champion expects – matches
 <code class="docutils literal notranslate"><span class="pre">config/FI/data/avt.yaml</span></code>’s <code class="docutils literal notranslate"><span class="pre">features:</span></code> list, which is what
 <code class="docutils literal notranslate"><span class="pre">avt_best-ccc</span></code>’s checkpoint was actually trained and exported with.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="personalitylinmult.onnx.PersonalityModelONNX.predict_from_file">
+<span class="sig-name descname"><span class="pre">predict_from_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transcript</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">revision</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/personalitylinmult/onnx.html#PersonalityModelONNX.predict_from_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#personalitylinmult.onnx.PersonalityModelONNX.predict_from_file" title="Link to this definition">¶</a></dt>
+<dd><p>Predict Big Five scores from a raw audio/video file, for any model id.</p>
+<p>The one entry point that works unchanged across every model: decoding,
+feature extraction, inference and clamping all happen inside. An
+audio-only model runs <a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.predict_from_audio" title="personalitylinmult.onnx.PersonalityModelONNX.predict_from_audio"><code class="xref py py-meth docutils literal notranslate"><span class="pre">predict_from_audio()</span></code></a>; the multimodal model
+runs <a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.predict_from_media" title="personalitylinmult.onnx.PersonalityModelONNX.predict_from_media"><code class="xref py py-meth docutils literal notranslate"><span class="pre">predict_from_media()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> (<em>str</em>) – An audio or video file (a video for the multimodal model).</p></li>
+<li><p><strong>transcript</strong> (<em>str</em><em> | </em><em>None</em>) – Multimodal model only: the clip’s
+transcript; <code class="docutils literal notranslate"><span class="pre">None</span></code> transcribes with Whisper, <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> skips text.
+Ignored by audio-only models.</p></li>
+<li><p><strong>revision</strong> (<em>str</em><em> | </em><em>None</em>) – HF Hub revision for the shared extractor
+downloads; <code class="docutils literal notranslate"><span class="pre">None</span></code> uses the default branch.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">{trait:</span> <span class="pre">score}</span></code> in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1]</span></code>, in the model’s trait order.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict[str, float]</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -624,8 +658,10 @@ one (use <a class="reference internal" href="#personalitylinmult.onnx.Personalit
 <li><a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX"><code class="docutils literal notranslate"><span class="pre">PersonalityModelONNX</span></code></a><ul>
 <li><a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.from_pretrained"><code class="docutils literal notranslate"><span class="pre">PersonalityModelONNX.from_pretrained()</span></code></a></li>
 <li><a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.predict"><code class="docutils literal notranslate"><span class="pre">PersonalityModelONNX.predict()</span></code></a></li>
+<li><a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.AUDIO_FEATURE_NAMES"><code class="docutils literal notranslate"><span class="pre">PersonalityModelONNX.AUDIO_FEATURE_NAMES</span></code></a></li>
 <li><a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.predict_from_audio"><code class="docutils literal notranslate"><span class="pre">PersonalityModelONNX.predict_from_audio()</span></code></a></li>
 <li><a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.AVT_FEATURE_NAMES"><code class="docutils literal notranslate"><span class="pre">PersonalityModelONNX.AVT_FEATURE_NAMES</span></code></a></li>
+<li><a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.predict_from_file"><code class="docutils literal notranslate"><span class="pre">PersonalityModelONNX.predict_from_file()</span></code></a></li>
 <li><a class="reference internal" href="#personalitylinmult.onnx.PersonalityModelONNX.predict_from_media"><code class="docutils literal notranslate"><span class="pre">PersonalityModelONNX.predict_from_media()</span></code></a></li>
 </ul>
 </li>

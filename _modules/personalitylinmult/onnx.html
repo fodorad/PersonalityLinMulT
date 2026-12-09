@@ -224,6 +224,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../autoapi/personalitylinmult/inference/audio_features/index.html">personalitylinmult.inference.audio_features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../autoapi/personalitylinmult/inference/audio_features_onnx/index.html">personalitylinmult.inference.audio_features_onnx</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../autoapi/personalitylinmult/inference/cli/index.html">personalitylinmult.inference.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../autoapi/personalitylinmult/inference/egemaps_features/index.html">personalitylinmult.inference.egemaps_features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../autoapi/personalitylinmult/inference/mlflow_pyfunc/index.html">personalitylinmult.inference.mlflow_pyfunc</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../autoapi/personalitylinmult/inference/onnx_benchmark/index.html">personalitylinmult.inference.onnx_benchmark</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../autoapi/personalitylinmult/inference/onnx_export/index.html">personalitylinmult.inference.onnx_export</a></li>
@@ -655,6 +656,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">traits</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">traits</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_wavlm_session</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_wavlm_revision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_egemaps_stats</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_extractor_sessions</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_whisper</span> <span class="o">=</span> <span class="kc">None</span>
 
@@ -748,52 +750,65 @@
         <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">traits</span><span class="p">,</span> <span class="n">clamped</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span></div>
 
 
+    <span class="n">AUDIO_FEATURE_NAMES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="s2">&quot;wavlm&quot;</span><span class="p">,</span> <span class="s2">&quot;egemaps&quot;</span><span class="p">})</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Features :meth:`predict_from_audio` can extract from raw audio.&quot;&quot;&quot;</span>
+
 <div class="viewcode-block" id="PersonalityModelONNX.predict_from_audio">
 <a class="viewcode-back" href="../../autoapi/personalitylinmult/onnx/index.html#personalitylinmult.onnx.PersonalityModelONNX.predict_from_audio">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">predict_from_audio</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">revision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Predict Big Five scores directly from an audio/video file.</span>
 
-<span class="sd">        The full pipeline (decode -&gt; WavLM -&gt; LinT -&gt; scores) on ONNX Runtime</span>
-<span class="sd">        alone -- no ``torch``, ``transformers``, or ``exordium`` needed.</span>
-<span class="sd">        ``ffmpeg`` is still required as an external binary for decoding</span>
-<span class="sd">        (a subprocess call, not a Python dependency).</span>
-
-<span class="sd">        The shared WavLM ONNX graph (:data:`WAVLM_ONNX_FILENAME`) downloads</span>
-<span class="sd">        on first use and is cached on this instance for later calls.</span>
+<span class="sd">        The full pipeline (decode -&gt; acoustic features -&gt; LinT/LinMulT -&gt; scores)</span>
+<span class="sd">        for every audio-only model: ``wavlm`` runs on the shared WavLM ONNX graph</span>
+<span class="sd">        (:data:`WAVLM_ONNX_FILENAME`), ``egemaps`` on openSMILE with the published</span>
+<span class="sd">        train-split z-score statistics (see</span>
+<span class="sd">        :mod:`personalitylinmult.inference.egemaps_features`). Neither needs</span>
+<span class="sd">        ``torch``. ``ffmpeg`` is required as an external binary for decoding.</span>
+<span class="sd">        Downloaded graphs and statistics are cached on this instance.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            audio_path (str): An audio or video file.</span>
-<span class="sd">            revision (str | None): HF Hub revision for the WavLM graph</span>
-<span class="sd">                download; ``None`` uses the default branch. Ignored on</span>
-<span class="sd">                subsequent calls once the WavLM session is cached.</span>
+<span class="sd">            revision (str | None): HF Hub revision for the shared downloads;</span>
+<span class="sd">                ``None`` uses the default branch. Ignored once cached.</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            dict[str, float]: ``{trait: score}``, in the model&#39;s trait order.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ValueError: If this model&#39;s only feature is not ``&quot;wavlm&quot;`` -- the</span>
-<span class="sd">                only feature this method currently knows how to extract from</span>
-<span class="sd">                raw audio. A multi-feature (AVT) champion needs</span>
-<span class="sd">                ``predict_from_media`` instead (in progress).</span>
+<span class="sd">            ValueError: If this model needs a feature outside</span>
+<span class="sd">                :data:`AUDIO_FEATURE_NAMES` -- the AVT model needs</span>
+<span class="sd">                :meth:`predict_from_media` instead.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">feature_names</span> <span class="o">!=</span> <span class="p">[</span><span class="s2">&quot;wavlm&quot;</span><span class="p">]:</span>
+        <span class="n">unsupported</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">feature_names</span><span class="p">)</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">AUDIO_FEATURE_NAMES</span>
+        <span class="k">if</span> <span class="n">unsupported</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">&quot;predict_from_audio only supports a wavlm-only champion, &quot;</span>
-                <span class="sa">f</span><span class="s2">&quot;got feature_names=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">feature_names</span><span class="si">!r}</span><span class="s2">.&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;predict_from_audio only supports audio-only models &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;(</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">AUDIO_FEATURE_NAMES</span><span class="p">)</span><span class="si">}</span><span class="s2">), got feature_names=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">feature_names</span><span class="si">!r}</span><span class="s2">.&quot;</span>
             <span class="p">)</span>
 
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wavlm_session</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="kn">import</span><span class="w"> </span><span class="nn">onnxruntime</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ort</span>
+        <span class="n">features</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="s2">&quot;wavlm&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">feature_names</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wavlm_session</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="kn">import</span><span class="w"> </span><span class="nn">onnxruntime</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ort</span>
 
-            <span class="n">wavlm_path</span> <span class="o">=</span> <span class="n">_download_wavlm_onnx</span><span class="p">(</span><span class="n">revision</span><span class="o">=</span><span class="n">revision</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_wavlm_session</span> <span class="o">=</span> <span class="n">ort</span><span class="o">.</span><span class="n">InferenceSession</span><span class="p">(</span>
-                <span class="nb">str</span><span class="p">(</span><span class="n">wavlm_path</span><span class="p">),</span> <span class="n">providers</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;CPUExecutionProvider&quot;</span><span class="p">]</span>
+                <span class="n">wavlm_path</span> <span class="o">=</span> <span class="n">_download_wavlm_onnx</span><span class="p">(</span><span class="n">revision</span><span class="o">=</span><span class="n">revision</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_wavlm_session</span> <span class="o">=</span> <span class="n">ort</span><span class="o">.</span><span class="n">InferenceSession</span><span class="p">(</span>
+                    <span class="nb">str</span><span class="p">(</span><span class="n">wavlm_path</span><span class="p">),</span> <span class="n">providers</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;CPUExecutionProvider&quot;</span><span class="p">]</span>
+                <span class="p">)</span>
+
+            <span class="kn">from</span><span class="w"> </span><span class="nn">personalitylinmult.inference.audio_features_onnx</span><span class="w"> </span><span class="kn">import</span> <span class="n">extract_wavlm_onnx</span>
+
+            <span class="n">features</span><span class="p">[</span><span class="s2">&quot;wavlm&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">extract_wavlm_onnx</span><span class="p">(</span><span class="n">audio_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wavlm_session</span><span class="p">)</span>
+        <span class="k">if</span> <span class="s2">&quot;egemaps&quot;</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">feature_names</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">personalitylinmult.inference.egemaps_features</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                <span class="n">download_egemaps_stats</span><span class="p">,</span>
+                <span class="n">extract_egemaps</span><span class="p">,</span>
             <span class="p">)</span>
 
-        <span class="kn">from</span><span class="w"> </span><span class="nn">personalitylinmult.inference.audio_features_onnx</span><span class="w"> </span><span class="kn">import</span> <span class="n">extract_wavlm_onnx</span>
-
-        <span class="n">features</span> <span class="o">=</span> <span class="n">extract_wavlm_onnx</span><span class="p">(</span><span class="n">audio_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wavlm_session</span><span class="p">)</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">predict</span><span class="p">({</span><span class="s2">&quot;wavlm&quot;</span><span class="p">:</span> <span class="n">features</span><span class="p">})</span></div>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_egemaps_stats</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_egemaps_stats</span> <span class="o">=</span> <span class="n">download_egemaps_stats</span><span class="p">(</span><span class="n">revision</span><span class="o">=</span><span class="n">revision</span><span class="p">)</span>
+            <span class="n">features</span><span class="p">[</span><span class="s2">&quot;egemaps&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">extract_egemaps</span><span class="p">(</span><span class="n">audio_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_egemaps_stats</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">features</span><span class="p">)</span></div>
 
 
     <span class="n">AVT_FEATURE_NAMES</span> <span class="o">=</span> <span class="p">(</span>
@@ -827,6 +842,34 @@
                 <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">providers</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;CPUExecutionProvider&quot;</span><span class="p">]</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_extractor_sessions</span><span class="p">[</span><span class="n">feature_name</span><span class="p">]</span>
+
+<div class="viewcode-block" id="PersonalityModelONNX.predict_from_file">
+<a class="viewcode-back" href="../../autoapi/personalitylinmult/onnx/index.html#personalitylinmult.onnx.PersonalityModelONNX.predict_from_file">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">predict_from_file</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">transcript</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">revision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Predict Big Five scores from a raw audio/video file, for any model id.</span>
+
+<span class="sd">        The one entry point that works unchanged across every model: decoding,</span>
+<span class="sd">        feature extraction, inference and clamping all happen inside. An</span>
+<span class="sd">        audio-only model runs :meth:`predict_from_audio`; the multimodal model</span>
+<span class="sd">        runs :meth:`predict_from_media`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            path (str): An audio or video file (a video for the multimodal model).</span>
+<span class="sd">            transcript (str | None): Multimodal model only: the clip&#39;s</span>
+<span class="sd">                transcript; ``None`` transcribes with Whisper, ``&quot;&quot;`` skips text.</span>
+<span class="sd">                Ignored by audio-only models.</span>
+<span class="sd">            revision (str | None): HF Hub revision for the shared extractor</span>
+<span class="sd">                downloads; ``None`` uses the default branch.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            dict[str, float]: ``{trait: score}`` in ``[0, 1]``, in the model&#39;s trait order.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">feature_names</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">AUDIO_FEATURE_NAMES</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">predict_from_audio</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">revision</span><span class="o">=</span><span class="n">revision</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">predict_from_media</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">transcript</span><span class="o">=</span><span class="n">transcript</span><span class="p">,</span> <span class="n">revision</span><span class="o">=</span><span class="n">revision</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="PersonalityModelONNX.predict_from_media">
 <a class="viewcode-back" href="../../autoapi/personalitylinmult/onnx/index.html#personalitylinmult.onnx.PersonalityModelONNX.predict_from_media">[docs]</a>

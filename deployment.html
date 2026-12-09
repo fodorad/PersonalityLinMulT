@@ -225,6 +225,7 @@
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/audio_features/index.html">personalitylinmult.inference.audio_features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/audio_features_onnx/index.html">personalitylinmult.inference.audio_features_onnx</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/cli/index.html">personalitylinmult.inference.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/egemaps_features/index.html">personalitylinmult.inference.egemaps_features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/mlflow_pyfunc/index.html">personalitylinmult.inference.mlflow_pyfunc</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/onnx_benchmark/index.html">personalitylinmult.inference.onnx_benchmark</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/onnx_export/index.html">personalitylinmult.inference.onnx_export</a></li>
@@ -283,7 +284,10 @@
           <section id="cloud-deployment-gcp-aws">
 <h1>Cloud deployment (GCP &amp; AWS)<a class="headerlink" href="#cloud-deployment-gcp-aws" title="Link to this heading">¶</a></h1>
 <p>The REST server (<code class="docutils literal notranslate"><span class="pre">deploy/serve.py</span></code>, ONNX Runtime) is cloud-agnostic: one
-container image, one champion per instance (<code class="docutils literal notranslate"><span class="pre">MODEL_ID</span></code>). Nothing is kept
+container image, one model per instance (<code class="docutils literal notranslate"><span class="pre">MODEL_ID</span></code>, any of the six trained ids
+in the README’s Pretrained models table; the examples use <code class="docutils literal notranslate"><span class="pre">wavlm_best-ccc</span></code>).
+<strong>Nothing is running now</strong>: the earlier Cloud Run deployment was torn down, and
+the HF Space plus <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span></code> are the live, free surfaces. Nothing is kept
 running between sessions; this page is the full recipe to stand it up again
 on <strong>Google Cloud Run</strong> or <strong>AWS Lambda</strong>, and to tear it down. No keys or
 secrets live in this repository — authenticate interactively (below).</p>
@@ -296,12 +300,14 @@ request, so no bucket, secret or token is needed.</p>
 <li><p>A cloud account with billing enabled.</p></li>
 <li><p>Build the base image once: <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">build-serve-docker</span></code>.</p></li>
 <li><p>Smoke-test locally before paying for anything:
-<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">run-serve-docker</span></code>, then <code class="docutils literal notranslate"><span class="pre">curl</span> <span class="pre">localhost:8080/ping</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">run-serve-docker</span> <span class="pre">MODEL=&lt;model</span> <span class="pre">id&gt;</span></code> (default <code class="docutils literal notranslate"><span class="pre">wavlm_best-ccc</span></code>), then
+<code class="docutils literal notranslate"><span class="pre">curl</span> <span class="pre">localhost:8080/ping</span></code>.</p></li>
 </ul>
 </section>
 <section id="google-cloud-run">
 <h2>Google Cloud Run<a class="headerlink" href="#google-cloud-run" title="Link to this heading">¶</a></h2>
-<p>Scale-to-zero, public HTTPS URL, ~4 GiB is enough for <code class="docutils literal notranslate"><span class="pre">wavlm_best-ccc</span></code>.</p>
+<p>Scale-to-zero, public HTTPS URL, ~4 GiB is enough for every audio-only model
+(<code class="docutils literal notranslate"><span class="pre">wavlm_*</span></code>, <code class="docutils literal notranslate"><span class="pre">egemaps_*</span></code>, <code class="docutils literal notranslate"><span class="pre">wavlm-egemaps_ccc</span></code>).</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>brew<span class="w"> </span>install<span class="w"> </span>--cask<span class="w"> </span>google-cloud-sdk<span class="w">            </span><span class="c1"># or the Linux installer</span>
 gcloud<span class="w"> </span>auth<span class="w"> </span>login
 gcloud<span class="w"> </span>projects<span class="w"> </span>create<span class="w"> </span>&lt;PROJECT_ID&gt;

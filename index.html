@@ -225,6 +225,7 @@
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/audio_features/index.html">personalitylinmult.inference.audio_features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/audio_features_onnx/index.html">personalitylinmult.inference.audio_features_onnx</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/cli/index.html">personalitylinmult.inference.cli</a></li>
+<li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/egemaps_features/index.html">personalitylinmult.inference.egemaps_features</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/mlflow_pyfunc/index.html">personalitylinmult.inference.mlflow_pyfunc</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/onnx_benchmark/index.html">personalitylinmult.inference.onnx_benchmark</a></li>
 <li class="toctree-l3"><a class="reference internal" href="autoapi/personalitylinmult/inference/onnx_export/index.html">personalitylinmult.inference.onnx_export</a></li>
@@ -293,11 +294,13 @@ Comparison of Transformer-based Architectures</strong>
 (<a class="reference external" href="https://proceedings.mlr.press/v173/fodor22a/fodor22a.pdf">pdf</a>,
 <a class="reference external" href="https://proceedings.mlr.press/v173/fodor22a.html">website</a>)</p></li>
 </ul>
-<p><strong>Two promoted, deployed champions ship with this repository:</strong>
-<code class="docutils literal notranslate"><span class="pre">wavlm_best-ccc</span></code> (acoustic only, LinT) and <code class="docutils literal notranslate"><span class="pre">avt_best-ccc</span></code> (acoustic +
-visual + textual fusion of all 7 features, LinMulT). Both are fully wired
-into every surface below – the public API, ONNX export, Docker/Cloud Run
-server, HF Space, Gradio demo and showcase notebook – end-to-end. The
+<p><strong>Six ready-to-use trained models ship with this repository:</strong> the
+multimodal <code class="docutils literal notranslate"><span class="pre">avt_best-ccc</span></code> (acoustic + visual + textual fusion of all 7
+features, LinMulT) and five audio-only models (<code class="docutils literal notranslate"><span class="pre">wavlm_best-ccc</span></code>,
+<code class="docutils literal notranslate"><span class="pre">wavlm_best-l1</span></code>, <code class="docutils literal notranslate"><span class="pre">wavlm-egemaps_ccc</span></code>, <code class="docutils literal notranslate"><span class="pre">egemaps_ccc</span></code>, <code class="docutils literal notranslate"><span class="pre">egemaps_l1</span></code>).
+Every one is wired into every surface below – the public API (PyTorch and
+ONNX), raw-media prediction, the REST server image and the HF Space demo –
+so switching models means changing only the model id. The
 dataset (7 features across all three modalities), training code, and
 ablation matrix support any other single-feature or fusion combination the
 same way – <code class="docutils literal notranslate"><span class="pre">LinT</span></code> for any single feature, <code class="docutils literal notranslate"><span class="pre">LinMulT</span></code> for any fusion –
@@ -473,6 +476,7 @@ the id – a checkpoint is self-describing.</p>
 <th class="head"><p>Test CCC</p></th>
 <th class="head"><p>Test Pearson r</p></th>
 <th class="head"><p>Test std_ratio</p></th>
+<th class="head"><p>Test 1-MAE L / M / H</p></th>
 </tr>
 </thead>
 <tbody>
@@ -483,6 +487,7 @@ the id – a checkpoint is self-describing.</p>
 <td><p><strong>0.6901</strong></p></td>
 <td><p><strong>0.7086</strong></p></td>
 <td><p>0.9924</p></td>
+<td><p>0.878 / 0.912 / 0.918</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wavlm_best-ccc</span></code></p></td>
 <td><p>acoustic (WavLM) only</p></td>
@@ -491,16 +496,55 @@ the id – a checkpoint is self-describing.</p>
 <td><p>0.5604</p></td>
 <td><p>0.5609</p></td>
 <td><p><strong>1.0013</strong></p></td>
+<td><p>0.863 / 0.900 / 0.885</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">wavlm_best-l1</span></code></p></td>
+<td><p>acoustic (WavLM) only, l1 loss</p></td>
+<td><p>LinT</p></td>
+<td><p>0.9026</p></td>
+<td><p>0.4908</p></td>
+<td><p>0.5551</p></td>
+<td><p>0.6106</p></td>
+<td><p>0.838 / 0.927 / 0.863</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wavlm-egemaps_ccc</span></code></p></td>
+<td><p>acoustic (WavLM + eGeMAPS LLD)</p></td>
+<td><p>LinMulT</p></td>
+<td><p>0.8856</p></td>
+<td><p>0.5543</p></td>
+<td><p>0.5600</p></td>
+<td><p>1.0929</p></td>
+<td><p>0.868 / 0.892 / 0.876</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">egemaps_ccc</span></code></p></td>
+<td><p>acoustic (eGeMAPS LLD)</p></td>
+<td><p>LinT</p></td>
+<td><p>0.8710</p></td>
+<td><p>0.4908</p></td>
+<td><p>0.5062</p></td>
+<td><p>1.1519</p></td>
+<td><p>0.822 / 0.878 / 0.890</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">egemaps_l1</span></code></p></td>
+<td><p>acoustic (eGeMAPS LLD), l1 loss</p></td>
+<td><p>LinT</p></td>
+<td><p>0.8973</p></td>
+<td><p>0.4461</p></td>
+<td><p>0.4932</p></td>
+<td><p>0.6378</p></td>
+<td><p>0.829 / 0.922 / 0.857</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Both are promoted, real champions, and both are fully wired into every live
-surface (public API, ONNX export, Docker/Cloud Run server, HF Space,
-showcase notebook). Full multimodal fusion (<code class="docutils literal notranslate"><span class="pre">avt_best-ccc</span></code>) beats
-audio-only on every accuracy metric (1-MAE, CCC, Pearson r), confirming
-visual and textual signal genuinely add information beyond speech alone;
-audio-only edges it out on <code class="docutils literal notranslate"><span class="pre">std_ratio</span></code> (both close to the ideal of 1.0).</p>
+<p>All six are ready to use by id alone: <code class="docutils literal notranslate"><span class="pre">PersonalityModel.from_pretrained</span></code>,
+<code class="docutils literal notranslate"><span class="pre">PersonalityModelONNX.from_pretrained</span></code>, <code class="docutils literal notranslate"><span class="pre">predict_from_audio</span></code> (audio-only
+models) / <code class="docutils literal notranslate"><span class="pre">predict_from_media</span></code> (<code class="docutils literal notranslate"><span class="pre">avt_best-ccc</span></code>), the REST server
+(<code class="docutils literal notranslate"><span class="pre">MODEL_ID</span></code>) and the HF Space. L / M / H are the test clips below, within and
+above the train mean ± std of each trait; the README’s <em>Tail metrics</em> section
+has the full extreme-value comparison, including the baselines. Full
+multimodal fusion (<code class="docutils literal notranslate"><span class="pre">avt_best-ccc</span></code>) is best on every accuracy metric and on
+both tails.</p>
 </section>
 <section id="champion-selection">
 <h2>Champion selection<a class="headerlink" href="#champion-selection" title="Link to this heading">¶</a></h2>
