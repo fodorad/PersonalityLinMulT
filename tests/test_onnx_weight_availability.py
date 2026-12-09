@@ -97,20 +97,37 @@ class TestModelRepoAvailable(unittest.TestCase):
 
 
 class TestChampionWeightsAvailable(unittest.TestCase):
-    """The two promoted champions' .onnx graph + .onnx.json sidecar."""
+    """Every trained model's .ckpt, .onnx graph and .onnx.json sidecar."""
 
     def test_every_champion_onnx_pair_is_present(self):
         from personalitylinmult.model import HF_MODEL_REPO
         from personalitylinmult.onnx import _onnx_filenames
 
-        champion_ids = ["wavlm_best-ccc", "avt_best-ccc"]
+        champion_ids = [
+            "wavlm_best-ccc",
+            "avt_best-ccc",
+            "wavlm_best-l1",
+            "wavlm-egemaps_ccc",
+            "egemaps_ccc",
+            "egemaps_l1",
+        ]
         missing = []
         for model_id in champion_ids:
             graph_filename, metadata_filename = _onnx_filenames(model_id)
-            for filename in (graph_filename, metadata_filename):
+            for filename in (graph_filename, metadata_filename, f"{model_id}.ckpt"):
                 if not _hf_file_exists(HF_MODEL_REPO, filename):
                     missing.append(filename)
         self.assertEqual(missing, [], f"Missing from {HF_MODEL_REPO}: {missing}")
+
+
+class TestEgemapsStatsAvailable(unittest.TestCase):
+    """The eGeMAPS z-score statistics every eGeMAPS model's raw-audio path needs."""
+
+    def test_egemaps_zscore_json_is_present(self):
+        from personalitylinmult.inference.egemaps_features import EGEMAPS_ZSCORE_FILENAME
+        from personalitylinmult.model import HF_MODEL_REPO
+
+        self.assertTrue(_hf_file_exists(HF_MODEL_REPO, EGEMAPS_ZSCORE_FILENAME))
 
 
 class TestExtractorWeightsAvailable(unittest.TestCase):

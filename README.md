@@ -26,7 +26,7 @@ PersonalityLinMulT builds on [LinMulT](https://github.com/fodorad/linmult). It i
 
 * paper: **Multimodal Sentiment and Personality Perception Under Speech: A Comparison of Transformer-based Architectures** ([pdf](https://proceedings.mlr.press/v173/fodor22a/fodor22a.pdf), [website](https://proceedings.mlr.press/v173/fodor22a.html))
 
-**Two promoted, deployed champions ship with this repository:** `wavlm_best-ccc` (acoustic only, LinT) and `avt_best-ccc` (acoustic + visual + textual fusion of all 7 features, LinMulT). Both are fully wired into every surface below — the public API, ONNX export, Docker/Cloud Run server, HF Space, Gradio demo and showcase notebook — end-to-end. The dataset (7 features across all three modalities), training code, and ablation matrix support any other single-feature or fusion combination the same way — `LinT` for any single feature, `LinMulT` for any fusion — so a visual-only or textual-only champion is trained and promoted the same way once a run is selected (see [Champion selection](#champion-selection)).
+**Six ready-to-use trained models ship with this repository** (see [Pretrained models](#pretrained-models)): the multimodal `avt_best-ccc` (acoustic + visual + textual fusion of all 7 features, LinMulT) and five audio-only models (`wavlm_best-ccc`, `wavlm_best-l1`, `wavlm-egemaps_ccc`, `egemaps_ccc`, `egemaps_l1`). Every one is wired into every surface below — the public API (PyTorch and ONNX), raw-media prediction, the REST server image, the HF Space Gradio demo — so switching models means changing only the model id. The dataset (7 features across all three modalities), training code, and ablation matrix support any other single-feature or fusion combination the same way — `LinT` for any single feature, `LinMulT` for any fusion — so a visual-only or textual-only champion is trained and promoted the same way once a run is selected (see [Champion selection](#champion-selection)).
 
 ### What's in this repository
 
@@ -34,7 +34,7 @@ PersonalityLinMulT builds on [LinMulT](https://github.com/fodorad/linmult). It i
 - **Metrics** — 1-MAE, Pearson r, CCC, R², and `std_ratio` (prediction-vs-target variance ratio, catching regression-to-the-mean that 1-MAE alone cannot see).
 - **Model lifecycle** — MLflow Model Registry with alias-based promotion (`@champion`, not deprecated stages), so a specific trained run becomes "the" deployable model through a deliberate, auditable step.
 - **Public inference API** — `pip install personalitylinmult`, then `PersonalityModel.from_pretrained("wavlm_best-ccc")`: downloads a champion from the public HF Hub model repo and predicts, no MLflow or repo clone needed. An optional `[onnx]` extra swaps in `PersonalityModelONNX` for a PyTorch/Lightning-free runtime, including a full raw-audio-to-prediction pipeline on ONNX Runtime alone — measurably faster end-to-end (see [ONNX optimization](#onnx-optimization)).
-- **Deployment** — a Docker image (`deploy/Dockerfile`) serving the ONNX path, runnable identically on `localhost` or on Google Cloud Run (true scale-to-zero, no idle billing), plus a Hugging Face Spaces Gradio demo with a live PyTorch-vs-ONNX backend switch.
+- **Deployment** — a Docker image (`deploy/Dockerfile`) serving the ONNX path for any model id, runnable identically on `localhost`, Google Cloud Run or AWS Lambda, plus a Hugging Face Spaces Gradio demo (all six models) with a live PyTorch-vs-ONNX backend switch.
 
 # Setup
 
@@ -252,18 +252,18 @@ is a config field (`model.family`), validated against the feature count.
 
 | Model id | Modality | Architecture | Test 1-MAE | Test CCC | Test Pearson r | Test std_ratio | Test 1-MAE L / M / H | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `avt_best-ccc` | acoustic + visual + textual (all 7 features) | LinMulT | **0.9074** | **0.6901** | **0.7086** | 0.9924 | 0.878 / 0.912 / 0.918 | **available, deployed** — see [Deployments](#deployments) |
-| `wavlm_best-ccc` | acoustic (WavLM) only | LinT | 0.8918 | 0.5604 | 0.5609 | **1.0013** | 0.863 / 0.900 / 0.885 | **available, deployed** — see [Deployments](#deployments) |
-| `wavlm_best-l1` | acoustic (WavLM) only | LinT | 0.9026 | 0.4908 | 0.5551 | 0.6106 | 0.838 / 0.927 / 0.863 | **available**, not promoted (l1 loss, checkpoint selected on val 1-MAE) |
-| `wavlm-egemaps_ccc` | acoustic (WavLM + eGeMAPS LLD) | LinMulT | 0.8856 | 0.5543 | 0.5600 | 1.0929 | 0.868 / 0.892 / 0.876 | **available**, not promoted — see [Experiments](https://fodorad.github.io/PersonalityLinMulT/experiments.html) |
-| `egemaps_ccc` | acoustic (eGeMAPS LLD, 25-d @ 100 Hz) | LinT | 0.8710 | 0.4908 | 0.5062 | 1.1519 | 0.822 / 0.878 / 0.890 | **available**, not promoted |
-| `egemaps_l1` | acoustic (eGeMAPS LLD, 25-d @ 100 Hz) | LinT | 0.8973 | 0.4461 | 0.4932 | 0.6378 | 0.829 / 0.922 / 0.857 | **available**, not promoted |
+| `avt_best-ccc` | acoustic + visual + textual (all 7 features) | LinMulT | **0.9074** | **0.6901** | **0.7086** | 0.9924 | 0.878 / 0.912 / 0.918 | **available** |
+| `wavlm_best-ccc` | acoustic (WavLM) only | LinT | 0.8918 | 0.5604 | 0.5609 | **1.0013** | 0.863 / 0.900 / 0.885 | **available** |
+| `wavlm_best-l1` | acoustic (WavLM) only | LinT | 0.9026 | 0.4908 | 0.5551 | 0.6106 | 0.838 / 0.927 / 0.863 | **available** (l1 loss, checkpoint selected on val 1-MAE) |
+| `wavlm-egemaps_ccc` | acoustic (WavLM + eGeMAPS LLD) | LinMulT | 0.8856 | 0.5543 | 0.5600 | 1.0929 | 0.868 / 0.892 / 0.876 | **available** — see [Experiments](https://fodorad.github.io/PersonalityLinMulT/experiments.html) |
+| `egemaps_ccc` | acoustic (eGeMAPS LLD, 25-d @ 100 Hz) | LinT | 0.8710 | 0.4908 | 0.5062 | 1.1519 | 0.822 / 0.878 / 0.890 | **available** |
+| `egemaps_l1` | acoustic (eGeMAPS LLD, 25-d @ 100 Hz) | LinT | 0.8973 | 0.4461 | 0.4932 | 0.6378 | 0.829 / 0.922 / 0.857 | **available** |
 | `random-input_l1` | none (random N(0, 1) noise, resampled on every access) | LinT | 0.8810 | 0.0005 | 0.0039 | 0.0657 | 0.753 / 0.930 / 0.800 | baseline: the network learns the mean |
 | `train-mean` | none (constant: train-set mean per trait) | — | 0.8814 | 0.0000 | n/a | 0.0000 | 0.769 / 0.930 / 0.784 | baseline: no model, r is undefined for a constant prediction |
 
-All six trained ids load the same way (`PersonalityModel.from_pretrained(id)`, and `PersonalityModelONNX.from_pretrained(id)` with the `[onnx]` extra; ONNX matches PyTorch to <1e-6). `wavlm_best-l1` also supports `predict_from_audio`. The eGeMAPS-based ids take pre-extracted features: 25 LLDs at 100 Hz, z-scored with the published `egemaps_zscore.json` (same HF repo); raw-audio extraction for them is not wired in yet.
+**Available** = ready to use by id alone, every surface: `PersonalityModel.from_pretrained(id)` and `PersonalityModelONNX.from_pretrained(id)` (ONNX matches PyTorch to <1e-6), raw-media prediction (`predict_from_audio` for the five audio-only models, `predict_from_media` for `avt_best-ccc`), the REST server (`MODEL_ID=<id>`) and the HF Space dropdown. Every id goes from a raw clip to the same predictions it was evaluated with: on FI test clips, raw-audio predictions stay within 0.015 per trait of the recorded test predictions (resampling and the 15 s training window). The eGeMAPS models extract their 25 LLDs with openSMILE (the `[onnx]` extra brings it), z-scored with the published train-split `egemaps_zscore.json`. The baselines are reference rows, not models.
 
-The two **deployed** champions (`wavlm_best-ccc`, `avt_best-ccc`) are promoted, real champions, and both are fully wired into every live surface (public API, ONNX export, Docker/Cloud Run server, HF Space, showcase notebook). Full multimodal fusion (`avt_best-ccc`) beats audio-only on every accuracy metric (1-MAE, CCC, Pearson r), confirming visual and textual signal genuinely add information beyond speech alone; audio-only edges it out on `std_ratio` (prediction-vs-target variance ratio — 1.0013 vs. 0.9924, both close to the ideal of 1.0). `avt_best-ccc`'s live-extraction path (`PersonalityModelONNX.predict_from_media`, ONNX-only — see [ONNX optimization](#onnx-optimization)) runs face detection/tracking plus six ONNX feature extractors, with an optional Whisper ASR step when no transcript is supplied.
+Full multimodal fusion (`avt_best-ccc`) beats audio-only on every accuracy metric (1-MAE, CCC, Pearson r), confirming visual and textual signal genuinely add information beyond speech alone; audio-only edges it out on `std_ratio` (prediction-vs-target variance ratio — 1.0013 vs. 0.9924, both close to the ideal of 1.0). `avt_best-ccc`'s live-extraction path (`PersonalityModelONNX.predict_from_media`, ONNX-only — see [ONNX optimization](#onnx-optimization)) runs face detection/tracking plus six ONNX feature extractors, with an optional Whisper ASR step when no transcript is supplied.
 
 ## Tail metrics: extreme values, not just the middle
 
@@ -421,9 +421,9 @@ Or the ONNX-only, torch-free equivalent — see [ONNX optimization](#onnx-optimi
 **Hugging Face Space (Gradio)** — live at
 **[huggingface.co/spaces/fodorad/personalitylinmult-fi](https://huggingface.co/spaces/fodorad/personalitylinmult-fi)**
 (`app/app.py`; run `uv run --extra demo --extra onnx python app/app.py`
-locally instead if you prefer). Pick a **model** (`wavlm_best-ccc` or
-`avt_best-ccc`) and a **backend** (`pytorch` or `onnx`, audio-only champion
-only — AVT is ONNX-only) from two dropdowns, upload a clip, and optionally
+locally instead if you prefer; `make push-hf-space` publishes `app/` to it).
+Pick a **model** (any of the six ids) and a **backend** (`pytorch` or `onnx`;
+`avt_best-ccc` is ONNX-only) from two dropdowns, upload a clip, and optionally
 supply a transcript for the AVT champion (leave it blank to transcribe with
 Whisper automatically, or check "skip text" to predict from audio/video
 alone). The progress log reports each pipeline stage's wall-clock time — so
@@ -438,8 +438,14 @@ GPU.
 
 The same small FastAPI server (`deploy/serve.py`, ONNX Runtime only — see
 [ONNX optimization](#onnx-optimization)) runs identically whether started
-directly on `localhost` via Docker, or deployed to Google Cloud Run. There is
-no separate "local" variant of the image.
+directly on `localhost` via Docker, or deployed to Google Cloud Run or AWS
+Lambda. There is no separate "local" variant of the image, and every model id
+works with it: `MODEL_ID` (or `MODEL=` on the make targets) selects the model.
+
+**Current status:** no Cloud Run or Lambda instance is running; the earlier
+Cloud Run deployment of `wavlm_best-ccc` was torn down. The live, free surfaces
+are the [HF Space](https://huggingface.co/spaces/fodorad/personalitylinmult-fi)
+and the `pip install` API. Redeploying any model is the two commands below.
 
 ### Docker (local)
 
@@ -467,8 +473,8 @@ variable — `SERVE_MODEL_ID` defaults to `MODEL`, so `make
 deploy-serve-cloudrun MODEL=<id>` sets both the image tag and the runtime
 `MODEL_ID` together. Three endpoints exist on every instance —
 `POST /invocations` (pre-extracted features), `POST /predict_audio` (raw
-audio/video upload, audio-only champion), and `POST /predict_media` (raw
-video upload + optional `transcript` field, full AVT champion) — but only
+audio/video upload, the five audio-only models), and `POST /predict_media` (raw
+video upload + optional `transcript` field, `avt_best-ccc`) — but only
 the endpoint matching the loaded champion's `feature_names` will actually
 succeed; the other returns a clear 400, not a 500. Deliberately not
 `mlflow models build-docker`: that image spawns a second, isolated
@@ -478,15 +484,14 @@ produced no diagnosable log output under Cloud Run specifically.
 `deploy/serve.py` is a handful of lines instead — one process, no nginx,
 `--host 0.0.0.0` explicit.
 
-**Only `wavlm_best-ccc` is deployed to Cloud Run.** `avt_best-ccc` was
-tried and pulled back: `predict_from_media` loads six ONNX extractor
+**Memory.** The audio-only models fit the default `SERVE_MEMORY=4Gi`.
+`avt_best-ccc` does not: `predict_from_media` loads six ONNX extractor
 sessions (~3.7 GB of weights) plus PyTorch-based face detection/tracking
 (YOLO + AdaFace) simultaneously, and this genuinely exceeded 8 GiB of
 resident memory in testing (OOM'd a 4 GiB instance at ~4.1 GiB used, then
 an 8 GiB instance at ~8.3 GiB used and still climbing) — Cloud Run's next
 tier up (16–32 GiB, `--cpu=8`) works, but the resulting per-request cost is
-outside the free-tier budget this project targets, so it wasn't kept
-running. `SERVE_MEMORY` (default `4Gi`) exists precisely for this — pass
+outside the free-tier budget this project targets. `SERVE_MEMORY` (default `4Gi`) exists precisely for this — pass
 `SERVE_MEMORY=16Gi` (or higher) if you want to deploy `avt_best-ccc` here
 yourself and are fine paying for the bigger instance:
 

@@ -13,11 +13,13 @@ perceived Big Five traits (Automatic Personality Perception), and the interview
   (`pdf <https://proceedings.mlr.press/v173/fodor22a/fodor22a.pdf>`_,
   `website <https://proceedings.mlr.press/v173/fodor22a.html>`_)
 
-**Two promoted, deployed champions ship with this repository:**
-``wavlm_best-ccc`` (acoustic only, LinT) and ``avt_best-ccc`` (acoustic +
-visual + textual fusion of all 7 features, LinMulT). Both are fully wired
-into every surface below -- the public API, ONNX export, Docker/Cloud Run
-server, HF Space, Gradio demo and showcase notebook -- end-to-end. The
+**Six ready-to-use trained models ship with this repository:** the
+multimodal ``avt_best-ccc`` (acoustic + visual + textual fusion of all 7
+features, LinMulT) and five audio-only models (``wavlm_best-ccc``,
+``wavlm_best-l1``, ``wavlm-egemaps_ccc``, ``egemaps_ccc``, ``egemaps_l1``).
+Every one is wired into every surface below -- the public API (PyTorch and
+ONNX), raw-media prediction, the REST server image and the HF Space demo --
+so switching models means changing only the model id. The
 dataset (7 features across all three modalities), training code, and
 ablation matrix support any other single-feature or fusion combination the
 same way -- ``LinT`` for any single feature, ``LinMulT`` for any fusion --
@@ -202,6 +204,7 @@ the id -- a checkpoint is self-describing.
      - Test CCC
      - Test Pearson r
      - Test std_ratio
+     - Test 1-MAE L / M / H
    * - ``avt_best-ccc``
      - acoustic + visual + textual (all 7 features)
      - LinMulT
@@ -209,6 +212,7 @@ the id -- a checkpoint is self-describing.
      - **0.6901**
      - **0.7086**
      - 0.9924
+     - 0.878 / 0.912 / 0.918
    * - ``wavlm_best-ccc``
      - acoustic (WavLM) only
      - LinT
@@ -216,13 +220,48 @@ the id -- a checkpoint is self-describing.
      - 0.5604
      - 0.5609
      - **1.0013**
+     - 0.863 / 0.900 / 0.885
+   * - ``wavlm_best-l1``
+     - acoustic (WavLM) only, l1 loss
+     - LinT
+     - 0.9026
+     - 0.4908
+     - 0.5551
+     - 0.6106
+     - 0.838 / 0.927 / 0.863
+   * - ``wavlm-egemaps_ccc``
+     - acoustic (WavLM + eGeMAPS LLD)
+     - LinMulT
+     - 0.8856
+     - 0.5543
+     - 0.5600
+     - 1.0929
+     - 0.868 / 0.892 / 0.876
+   * - ``egemaps_ccc``
+     - acoustic (eGeMAPS LLD)
+     - LinT
+     - 0.8710
+     - 0.4908
+     - 0.5062
+     - 1.1519
+     - 0.822 / 0.878 / 0.890
+   * - ``egemaps_l1``
+     - acoustic (eGeMAPS LLD), l1 loss
+     - LinT
+     - 0.8973
+     - 0.4461
+     - 0.4932
+     - 0.6378
+     - 0.829 / 0.922 / 0.857
 
-Both are promoted, real champions, and both are fully wired into every live
-surface (public API, ONNX export, Docker/Cloud Run server, HF Space,
-showcase notebook). Full multimodal fusion (``avt_best-ccc``) beats
-audio-only on every accuracy metric (1-MAE, CCC, Pearson r), confirming
-visual and textual signal genuinely add information beyond speech alone;
-audio-only edges it out on ``std_ratio`` (both close to the ideal of 1.0).
+All six are ready to use by id alone: ``PersonalityModel.from_pretrained``,
+``PersonalityModelONNX.from_pretrained``, ``predict_from_audio`` (audio-only
+models) / ``predict_from_media`` (``avt_best-ccc``), the REST server
+(``MODEL_ID``) and the HF Space. L / M / H are the test clips below, within and
+above the train mean ± std of each trait; the README's *Tail metrics* section
+has the full extreme-value comparison, including the baselines. Full
+multimodal fusion (``avt_best-ccc``) is best on every accuracy metric and on
+both tails.
 
 Champion selection
 -------------------

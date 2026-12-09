@@ -3335,7 +3335,7 @@ docs = [
     { name = "sphinx-autobuild" },
 ]
 onnx = [
-    { name = "exordium", extra = ["text", "video"] },
+    { name = "exordium", extra = ["audio", "text", "video"] },
     { name = "onnx" },
     { name = "onnxruntime" },
     { name = "onnxscript" },
@@ -3366,9 +3366,9 @@ train = [
 [package.metadata]
 requires-dist = [
     { name = "coverage", marker = "extra == 'dev'" },
+    { name = "exordium", extras = ["audio", "text", "video"], marker = "extra == 'onnx'", specifier = ">=2.11.3" },
     { name = "exordium", extras = ["audio", "text", "video"], marker = "extra == 'preprocess'", specifier = ">=2.11.0" },
     { name = "exordium", extras = ["text", "video"], marker = "extra == 'demo'", specifier = ">=2.11.0" },
-    { name = "exordium", extras = ["text", "video"], marker = "extra == 'onnx'", specifier = ">=2.11.3" },
     { name = "fastapi", marker = "extra == 'serve'" },
     { name = "furo", marker = "extra == 'docs'" },
     { name = "gradio", marker = "extra == 'demo'" },

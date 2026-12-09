@@ -1,12 +1,15 @@
 # Baselines, eGeMAPS and a WavLM probe
 
-Small experiments around the `wavlm_best-ccc` champion. All Big Five, seed 42, one run per
-row, test split. Every trained row uses the champion recipe (AdamW 5e-3, weight decay 0.05,
+Small experiments around the `wavlm_best-ccc` model. All Big Five, seed 42, one run per
+row, test split. Every trained row uses the same recipe (AdamW 5e-3, weight decay 0.05,
 cosine schedule with 15% warmup, gradient clip 1.0, early stopping on `valid/mean_ccc`,
-batch 256 effective). Only the loss or the input differs, as stated per row.
+batch 256 effective). Only the loss or the input differs, as stated per row;
+`wavlm_best-l1` also early-stops and selects its checkpoint on `valid/mean_one_minus_mae`.
 
-The eGeMAPS features and the experiment HDF5 are local, temporary artifacts: they are not
-published and not part of the reproducible pipeline.
+Every trained row is a published, ready-to-use model (its id in the first column): the
+weights, ONNX graphs and `egemaps_zscore.json` are in the HF model repo, and the eGeMAPS
+models extract their features from raw audio with openSMILE at inference time. The
+experiment HDF5 (`exp_egemaps.h5`) is a local training artifact and is not published.
 
 ## Results
 
@@ -14,9 +17,10 @@ published and not part of the reproducible pipeline.
 | --- | --- | --- | --- | --- | --- | --- |
 | `avt_best-ccc` | all 7 features | ccc+l1 | 0.9074 | 0.6901 | 0.7086 | 0.9924 |
 | `wavlm_best-ccc` | WavLM layer 9 | ccc | 0.8918 | 0.5604 | 0.5609 | 1.0013 |
-| wavlm + eGeMAPS | WavLM + eGeMAPS LLD | ccc | 0.8856 | 0.5543 | 0.5600 | 1.0929 |
-| eGeMAPS | eGeMAPS LLD | ccc | 0.8710 | 0.4908 | 0.5062 | 1.1519 |
-| eGeMAPS | eGeMAPS LLD | l1 | 0.8973 | 0.4461 | 0.4932 | 0.6378 |
+| `wavlm_best-l1` | WavLM layer 9 | l1 | 0.9026 | 0.4908 | 0.5551 | 0.6106 |
+| `wavlm-egemaps_ccc` | WavLM + eGeMAPS LLD | ccc | 0.8856 | 0.5543 | 0.5600 | 1.0929 |
+| `egemaps_ccc` | eGeMAPS LLD | ccc | 0.8710 | 0.4908 | 0.5062 | 1.1519 |
+| `egemaps_l1` | eGeMAPS LLD | l1 | 0.8973 | 0.4461 | 0.4932 | 0.6378 |
 | random input | N(0, 1) noise, resampled every access | l1 | 0.8810 | 0.0005 | 0.0039 | 0.0657 |
 | train mean | constant | none | 0.8814 | 0.0000 | n/a | 0.0000 |
 
@@ -30,6 +34,10 @@ published and not part of the reproducible pipeline.
   under-spread predictions (std_ratio 0.64), while `ccc` gives higher correlation
   (0.4908) but over-spread predictions (std_ratio 1.15, negative R2). The loss decides
   which part of the target distribution the model reproduces.
+* **WavLM, loss comparison.** The same pattern on WavLM: `l1` (`wavlm_best-l1`) reaches
+  the best audio-only 1-MAE (0.9026) but shrinks predictions toward the mean
+  (std_ratio 0.61), and on the extreme L/H classes it recalls only 17% / 16% of
+  clips, against 44% / 44% for `ccc` (see the README's Tail metrics).
 * **eGeMAPS vs WavLM.** Low-level prosodic and spectral descriptors carry
   signal (CCC 0.49) but clearly less than WavLM (0.56).
 * **Fusion.** Adding eGeMAPS to WavLM (`LinMulT`, two streams) does not help: CCC 0.5543

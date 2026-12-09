@@ -5,7 +5,8 @@
 # mlflow, for local registry-based testing). exordium pulls the WavLM /
 # emotion2vec extractors for the PyTorch backend's live audio path, plus
 # face detection/tracking (YOLO/AdaFace) and Whisper ASR for the AVT
-# champion's predict_from_media.
+# champion's predict_from_media; its audio extra brings openSMILE for the
+# eGeMAPS models.
 # onnxruntime backs the onnx backend (see app.py's dropdown) -- torch-free,
 # full audio-to-prediction pipeline for the audio-only champion, and the
 # only backend predict_from_media (the AVT champion) supports.
@@ -14,6 +15,6 @@
 # exordium pulling it in transitively.
 personalitylinmult @ git+https://github.com/fodorad/PersonalityLinMulT
 gradio
-exordium[video,text]>=2.11.3
+exordium[audio,video,text]>=2.11.3
 onnxruntime
 transformers

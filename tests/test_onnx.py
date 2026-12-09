@@ -191,11 +191,11 @@ class TestPredictFromAudio(OnnxModelTestCase):
         # predict_from_audio would otherwise trigger on first use.
         self.model._wavlm_session = FakeWavlmSession(dim=8)
 
-    def test_rejects_a_non_wavlm_model(self):
-        self.model.feature_names = ["emotion2vec"]
+    def test_rejects_a_non_audio_model(self):
+        self.model.feature_names = ["dinov2"]
         with self.assertRaises(ValueError) as ctx:
             self.model.predict_from_audio("clip.wav")
-        self.assertIn("wavlm", str(ctx.exception))
+        self.assertIn("audio-only", str(ctx.exception))
 
     def test_predicts_from_a_real_audio_file(self):
         import shutil
@@ -334,6 +334,46 @@ class TestPredictWithMasksOverride(OnnxModelTestCase):
         all_false = self.model.predict(features, masks={"wavlm": np.zeros(10, dtype=bool)})
         differs = any(abs(all_true[trait] - all_false[trait]) > 1e-6 for trait in TRAITS)
         self.assertTrue(differs, "an all-False mask should change the prediction")
+
+
+class TestPredictFromAudioEgemaps(unittest.TestCase):
+    """An eGeMAPS LinT model end to end: real ffmpeg + openSMILE + ONNX graph."""
+
+    def test_predicts_from_a_real_audio_file(self):
+        import shutil
+        import subprocess
+
+        import torch
+
+        from personalitylinmult.data.egemaps import EgemapsStats
+
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            torch.manual_seed(0)
+            write_lint_checkpoint(root / "egemaps.ckpt", feature="egemaps", dim=25)
+            module = FiLightningModule.load_from_checkpoint(str(root / "egemaps.ckpt"))
+            onnx_path = export_to_onnx(module, root / "egemaps.onnx")
+
+            import onnxruntime as ort
+
+            session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+            model = PersonalityModelONNX(session, feature_names=["egemaps"], traits=TRAITS)
+            # Identity statistics stand in for the HF download of egemaps_zscore.json.
+            model._egemaps_stats = EgemapsStats(
+                names=tuple(f"lld_{i}" for i in range(25)), mean=np.zeros(25), std=np.ones(25)
+            )
+            clip = root / "clip.wav"
+            subprocess.run(
+                ["ffmpeg", "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=1", str(clip)],
+                capture_output=True,
+                check=True,
+            )
+            scores = model.predict_from_audio(str(clip))
+
+        self.assertEqual(list(scores), TRAITS)
+        self.assertTrue(all(0.0 <= v <= 1.0 for v in scores.values()))
 
 
 class TestPredictFromMediaGuard(OnnxModelTestCase):

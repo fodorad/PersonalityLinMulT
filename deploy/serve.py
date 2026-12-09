@@ -30,8 +30,10 @@ Three endpoints:
 
 ``/invocations`` matches the ``mlflow models serve`` convention this project
 already documents, for pre-extracted features. ``/predict_audio`` runs the
-audio-only pipeline (decode -> WavLM -> LinT) on a raw uploaded audio/video
-file, for the ``wavlm_best-ccc`` champion. ``/predict_media`` runs the full
+audio-only pipeline (decode -> WavLM and/or eGeMAPS -> model head) on a raw
+uploaded audio/video file, for the five audio-only models (``wavlm_best-ccc``,
+``wavlm_best-l1``, ``wavlm-egemaps_ccc``, ``egemaps_ccc``, ``egemaps_l1``).
+``/predict_media`` runs the full
 AVT pipeline (face detection/tracking + optional Whisper ASR + six ONNX
 feature extractors + the trained LinMulT head) on a raw uploaded video file,
 for the ``avt_best-ccc`` champion -- see
@@ -42,27 +44,18 @@ require ``ffmpeg`` as an external binary in the image (see
 ``deploy/Dockerfile``); ``/predict_media`` additionally needs the YOLO face
 detector + AdaFace + Whisper weights, which download lazily on first use.
 
-Each deployed instance serves exactly one champion, selected by the
+Each deployed instance serves exactly one model, selected by the
 ``MODEL_ID`` environment variable (see the Makefile's per-champion
 ``deploy-serve-cloudrun`` pattern) -- ``/predict_audio`` and
 ``/predict_media`` both exist on every instance, but only the one matching
 the loaded champion's ``feature_names`` will actually succeed; the other
 returns a clear 400, not a 500.
 
-**Only ``wavlm_best-ccc`` is actually deployed to Cloud Run in this
-project.** The image and this server support ``avt_best-ccc`` identically
-(build it, run it locally with ``MODEL_ID=avt_best-ccc``, it works -- this
-was verified with a real ``/predict_media`` call), but its full pipeline
-(six ONNX extractor sessions + PyTorch face detection/tracking loaded at
-once) genuinely needs more memory than fits this project's free-tier
-budget: it OOM'd a 4 GiB Cloud Run instance (~4.1 GiB used), then an 8 GiB
-instance too (~8.3 GiB used and still climbing). Cloud Run's 16-32 GiB
-tiers (``--cpu=8``) would fit, but cost real money per request rather than
-staying in the always-free allotment -- see the README's Deployments
-section and ``SERVE_MEMORY`` in the Makefile if you want to deploy it
-yourself anyway. ``avt_best-ccc`` remains fully reachable elsewhere at no
-extra cost: the Hugging Face Space (ZeroGPU, free) and the plain
-``pip install`` API both serve it identically to ``wavlm_best-ccc``.
+Every trained model id works here. No instance is running at the moment (the
+earlier Cloud Run deployment of ``wavlm_best-ccc`` was torn down); the
+audio-only models fit the default 4 GiB, while ``avt_best-ccc``'s full pipeline
+(six ONNX extractor sessions + PyTorch face detection/tracking) needs more than
+8 GiB -- see ``SERVE_MEMORY`` in the Makefile and ``docs/deployment.md``.
 
 A failure in either endpoint returns a fixed, generic 400 message, not the
 raw exception text: ``ffmpeg``/``onnxruntime``/``exordium`` errors commonly
