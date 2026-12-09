@@ -40,6 +40,29 @@ PersonalityLinMulT builds on [LinMulT](https://github.com/fodorad/linmult). It i
 
 ### Install package from PyPI for inference
 
+Raw audio/video in, Big Five scores out, for any model id of the
+[Pretrained models](#pretrained-models) table (`ffmpeg` must be on `PATH`):
+
+```
+pip install personalitylinmult[onnx]
+```
+
+```python
+from personalitylinmult import PersonalityModelONNX
+
+model = PersonalityModelONNX.from_pretrained("wavlm_best-ccc")  # or any other id
+scores = model.predict_from_file("clip.mp4")  # {trait: score in [0, 1]}
+```
+
+`predict_from_file` runs the whole pipeline: decoding, feature extraction
+(WavLM, eGeMAPS or the six multimodal extractors, whichever the model needs),
+inference and clamping. `avt_best-ccc` also takes `transcript=` (`None`
+transcribes with Whisper, `""` skips text). Weights download from the public
+HF model repo on first use and load from the local cache afterwards
+(`~/.cache/torch/hub/checkpoints/personality`).
+
+With pre-extracted features, the plain install is enough (PyTorch):
+
 ```
 pip install personalitylinmult
 ```
@@ -73,7 +96,7 @@ make preprocess   # only if re-extracting features from raw video
 | ---------- | ------------------------------------------------------------------------------ |
 | train      | Lightning, MLflow, Hugging Face Hub, plotting, and the HDF5 builder            |
 | preprocess | the feature-extraction stack (exordium, whisperx); needed only to rebuild data  |
-| onnx       | `PersonalityModelONNX` — ONNX Runtime inference, no PyTorch/Lightning needed    |
+| onnx       | `PersonalityModelONNX` — raw audio/video → scores for every model id (ONNX Runtime, openSMILE, face/ASR stack) |
 | serve      | the REST serving app (`deploy/serve.py`) — FastAPI + uvicorn                    |
 | demo       | the Gradio demo / Hugging Face Space                                           |
 | dev        | linting, type-checking, testing, and pre-commit tooling                         |

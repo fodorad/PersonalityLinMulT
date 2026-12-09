@@ -555,6 +555,31 @@ class PersonalityModelONNX:
             )
         return self._extractor_sessions[feature_name]
 
+    def predict_from_file(
+        self, path: str, transcript: str | None = None, revision: str | None = None
+    ) -> dict[str, float]:
+        """Predict Big Five scores from a raw audio/video file, for any model id.
+
+        The one entry point that works unchanged across every model: decoding,
+        feature extraction, inference and clamping all happen inside. An
+        audio-only model runs :meth:`predict_from_audio`; the multimodal model
+        runs :meth:`predict_from_media`.
+
+        Args:
+            path (str): An audio or video file (a video for the multimodal model).
+            transcript (str | None): Multimodal model only: the clip's
+                transcript; ``None`` transcribes with Whisper, ``""`` skips text.
+                Ignored by audio-only models.
+            revision (str | None): HF Hub revision for the shared extractor
+                downloads; ``None`` uses the default branch.
+
+        Returns:
+            dict[str, float]: ``{trait: score}`` in ``[0, 1]``, in the model's trait order.
+        """
+        if set(self.feature_names) <= self.AUDIO_FEATURE_NAMES:
+            return self.predict_from_audio(path, revision=revision)
+        return self.predict_from_media(path, transcript=transcript, revision=revision)
+
     def predict_from_media(
         self,
         video_path: str,

@@ -371,6 +371,8 @@ class TestPredictFromAudioEgemaps(unittest.TestCase):
                 check=True,
             )
             scores = model.predict_from_audio(str(clip))
+            # The id-agnostic entry point routes an audio-only model to the same path.
+            self.assertEqual(model.predict_from_file(str(clip)), scores)
 
         self.assertEqual(list(scores), TRAITS)
         self.assertTrue(all(0.0 <= v <= 1.0 for v in scores.values()))
@@ -389,6 +391,12 @@ class TestPredictFromMediaGuard(OnnxModelTestCase):
         self.model = PersonalityModelONNX(
             session, feature_names=metadata["feature_names"], traits=metadata["traits"]
         )
+
+    def test_predict_from_file_routes_a_non_audio_model_to_media(self):
+        self.model.feature_names = ["wavlm", "dinov2"]
+        with self.assertRaises(ValueError) as ctx:
+            self.model.predict_from_file("clip.mp4")
+        self.assertIn("AVT", str(ctx.exception))
 
     def test_rejects_a_non_avt_model(self):
         with self.assertRaises(ValueError) as ctx:
