@@ -10,7 +10,7 @@ import numpy as np
 
 from personalitylinmult.data.egemaps import EgemapsStats
 from personalitylinmult.inference.audio_features import AudioExtractionError
-from personalitylinmult.inference.egemaps_features import extract_egemaps
+from personalitylinmult.inference.egemaps_features import download_egemaps_stats, extract_egemaps
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None
 
@@ -62,9 +62,36 @@ class ExtractEgemapsTestCase(unittest.TestCase):
         )
         np.testing.assert_allclose(extract_egemaps(self.clip, shifted), (raw - 1) / 2, atol=1e-5)
 
+    def test_video_without_audio_raises(self):
+        silent = self.root / "silent.mp4"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc=duration=1:size=32x32:rate=5",
+                "-c:v",
+                "libx264",
+                str(silent),
+            ],
+            capture_output=True,
+            check=True,
+        )
+        with self.assertRaises(AudioExtractionError):
+            extract_egemaps(silent, _identity_stats())
+
     def test_missing_file_raises(self):
         with self.assertRaises(AudioExtractionError):
             extract_egemaps(self.root / "nope.wav", _identity_stats())
+
+
+class DownloadEgemapsStatsTestCase(unittest.TestCase):
+    def test_published_stats_cover_the_25_llds(self):
+        stats = download_egemaps_stats()
+        self.assertEqual(len(stats.names), 25)
+        self.assertTrue((stats.std > 0).all())
 
 
 if __name__ == "__main__":
