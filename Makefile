@@ -5,7 +5,7 @@
         textual-xlm-roberta-fi textual-mmbert-fi textual-fi \
         visual-marlin-fi visual-dinov2-fi visual-emotieffnet-fi visual-farl-fi visual-fi \
         features-fi hdf5-fi hdf5-fi-smoke pipeline-fi push-fi-h5 pull-fi-h5 push-hf-card \
-        push-champion-model pull-champion-model push-hf-model-card \
+        push-champion-model pull-champion-model push-hf-model-card tail-report \
         train-fi-bigfive train-fi-interview train-fi-bigfive-mult \
         train-fi-a train-fi-wavlm train-fi-emotion2vec train-fi-audio-group lr-find-fi-wavlm \
         train-fi-windows train-fi-smoke train-fi-random-l1 ablation ablation-smoke mlflow-ui \
@@ -38,7 +38,7 @@ help:
 	@echo "FI training:         train-fi-bigfive | train-fi-interview | train-fi-bigfive-mult |"
 	@echo "                     train-fi-windows | train-fi-smoke | mlflow-ui"
 	@echo "FI audio group:      train-fi-a | train-fi-wavlm | train-fi-emotion2vec | train-fi-audio-group"
-	@echo "FI baselines:        baseline-fi-mean | train-fi-random-l1"
+	@echo "FI baselines:        baseline-fi-mean | train-fi-random-l1 | tail-report"
 	@echo "FI eGeMAPS probe:    acoustic-wavlm-random-fi | probe-fi-egemaps"
 	@echo "FI LR range test:    lr-find-fi-wavlm"
 	@echo "FI ablation:         ablation-smoke | ablation"
@@ -468,6 +468,9 @@ train-fi-interview:
 		--train config/FI/train/interview.yaml $(ARGS)
 
 # Train-mean predictor: what "learn nothing" scores on test (no training).
+tail-report:
+	uv run python -m personalitylinmult.train.tail_report
+
 baseline-fi-mean:
 	uv run python -m personalitylinmult.train.mean_baseline $(ARGS)
 
