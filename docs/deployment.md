@@ -18,7 +18,8 @@ request, so no bucket, secret or token is needed.
 - A cloud account with billing enabled.
 - Build the base image once: `make build-serve-docker`.
 - Smoke-test locally before paying for anything:
-  `make run-serve-docker`, then `curl localhost:8080/ping`.
+  `make run-serve-docker MODEL=<model id>` (default `wavlm_best-ccc`), then
+  `curl localhost:8080/ping`.
 
 ## Google Cloud Run
 

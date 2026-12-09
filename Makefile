@@ -621,8 +621,10 @@ SERVE_PORT_LOCAL ?= 8080
 # MODEL=avt_best-ccc` deploys avt_best-ccc's image *and* runs it with
 # MODEL_ID=avt_best-ccc -- one variable to set, not two kept in sync by hand.
 # Override explicitly only if the image and the runtime MODEL_ID genuinely
-# need to differ.
-SERVE_MODEL_ID ?= $(MODEL)
+# need to differ. Without MODEL= on the command line, MODEL is the MLflow
+# registry name above (not an HF model id), so the server falls back to
+# wavlm_best-ccc instead of failing to download a non-existent id.
+SERVE_MODEL_ID ?= $(if $(filter command line environment,$(origin MODEL)),$(MODEL),wavlm_best-ccc)
 
 build-serve-docker:
 	docker build --platform linux/amd64 -f deploy/Dockerfile -t $(SERVE_IMAGE) .
