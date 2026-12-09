@@ -275,12 +275,11 @@ class TestPredictClipDispatch(unittest.TestCase):
 
 
 class TestOnModelChange(unittest.TestCase):
-    def test_audio_only_champion_hides_transcript_controls(self):
-        transcript_update, skip_text_update, backend_update = app_module._on_model_change(
-            "wavlm_best-ccc"
-        )
-        self.assertFalse(transcript_update["visible"])
-        self.assertFalse(skip_text_update["visible"])
+    def test_audio_only_models_hide_transcript_controls(self):
+        for model_id in set(app_module.MODEL_IDS) - {app_module.AVT_MODEL_ID}:
+            transcript_update, skip_text_update, _ = app_module._on_model_change(model_id)
+            self.assertFalse(transcript_update["visible"], model_id)
+            self.assertFalse(skip_text_update["visible"], model_id)
 
     def test_avt_champion_shows_transcript_controls_and_forces_onnx(self):
         transcript_update, skip_text_update, backend_update = app_module._on_model_change(

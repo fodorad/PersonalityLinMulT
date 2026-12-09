@@ -1,7 +1,10 @@
 # Cloud deployment (GCP & AWS)
 
 The REST server (`deploy/serve.py`, ONNX Runtime) is cloud-agnostic: one
-container image, one champion per instance (`MODEL_ID`). Nothing is kept
+container image, one model per instance (`MODEL_ID`, any of the six trained ids
+in the README's Pretrained models table; the examples use `wavlm_best-ccc`).
+**Nothing is running now**: the earlier Cloud Run deployment was torn down, and
+the HF Space plus `pip install` are the live, free surfaces. Nothing is kept
 running between sessions; this page is the full recipe to stand it up again
 on **Google Cloud Run** or **AWS Lambda**, and to tear it down. No keys or
 secrets live in this repository — authenticate interactively (below).
@@ -15,11 +18,13 @@ request, so no bucket, secret or token is needed.
 - A cloud account with billing enabled.
 - Build the base image once: `make build-serve-docker`.
 - Smoke-test locally before paying for anything:
-  `make run-serve-docker`, then `curl localhost:8080/ping`.
+  `make run-serve-docker MODEL=<model id>` (default `wavlm_best-ccc`), then
+  `curl localhost:8080/ping`.
 
 ## Google Cloud Run
 
-Scale-to-zero, public HTTPS URL, ~4 GiB is enough for `wavlm_best-ccc`.
+Scale-to-zero, public HTTPS URL, ~4 GiB is enough for every audio-only model
+(`wavlm_*`, `egemaps_*`, `wavlm-egemaps_ccc`).
 
 ```bash
 brew install --cask google-cloud-sdk            # or the Linux installer

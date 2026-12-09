@@ -377,6 +377,7 @@ class PersonalityModelONNX:
         self.traits = list(traits)
         self._wavlm_session = None
         self._wavlm_revision: str | None = None
+        self._egemaps_stats = None
         self._extractor_sessions: dict[str, object] = {}
         self._whisper = None
 
@@ -464,50 +465,63 @@ class PersonalityModelONNX:
         clamped = np.clip(raw[0], 0.0, 1.0)
         return dict(zip(self.traits, clamped.tolist(), strict=True))
 
+    AUDIO_FEATURE_NAMES = frozenset({"wavlm", "egemaps"})
+    """Features :meth:`predict_from_audio` can extract from raw audio."""
+
     def predict_from_audio(self, audio_path: str, revision: str | None = None) -> dict[str, float]:
         """Predict Big Five scores directly from an audio/video file.
 
-        The full pipeline (decode -> WavLM -> LinT -> scores) on ONNX Runtime
-        alone -- no ``torch``, ``transformers``, or ``exordium`` needed.
-        ``ffmpeg`` is still required as an external binary for decoding
-        (a subprocess call, not a Python dependency).
-
-        The shared WavLM ONNX graph (:data:`WAVLM_ONNX_FILENAME`) downloads
-        on first use and is cached on this instance for later calls.
+        The full pipeline (decode -> acoustic features -> LinT/LinMulT -> scores)
+        for every audio-only model: ``wavlm`` runs on the shared WavLM ONNX graph
+        (:data:`WAVLM_ONNX_FILENAME`), ``egemaps`` on openSMILE with the published
+        train-split z-score statistics (see
+        :mod:`personalitylinmult.inference.egemaps_features`). Neither needs
+        ``torch``. ``ffmpeg`` is required as an external binary for decoding.
+        Downloaded graphs and statistics are cached on this instance.
 
         Args:
             audio_path (str): An audio or video file.
-            revision (str | None): HF Hub revision for the WavLM graph
-                download; ``None`` uses the default branch. Ignored on
-                subsequent calls once the WavLM session is cached.
+            revision (str | None): HF Hub revision for the shared downloads;
+                ``None`` uses the default branch. Ignored once cached.
 
         Returns:
             dict[str, float]: ``{trait: score}``, in the model's trait order.
 
         Raises:
-            ValueError: If this model's only feature is not ``"wavlm"`` -- the
-                only feature this method currently knows how to extract from
-                raw audio. A multi-feature (AVT) champion needs
-                ``predict_from_media`` instead (in progress).
+            ValueError: If this model needs a feature outside
+                :data:`AUDIO_FEATURE_NAMES` -- the AVT model needs
+                :meth:`predict_from_media` instead.
         """
-        if self.feature_names != ["wavlm"]:
+        unsupported = set(self.feature_names) - self.AUDIO_FEATURE_NAMES
+        if unsupported:
             raise ValueError(
-                f"predict_from_audio only supports a wavlm-only champion, "
-                f"got feature_names={self.feature_names!r}."
+                f"predict_from_audio only supports audio-only models "
+                f"({sorted(self.AUDIO_FEATURE_NAMES)}), got feature_names={self.feature_names!r}."
             )
 
-        if self._wavlm_session is None:
-            import onnxruntime as ort
+        features: dict[str, np.ndarray] = {}
+        if "wavlm" in self.feature_names:
+            if self._wavlm_session is None:
+                import onnxruntime as ort
 
-            wavlm_path = _download_wavlm_onnx(revision=revision)
-            self._wavlm_session = ort.InferenceSession(
-                str(wavlm_path), providers=["CPUExecutionProvider"]
+                wavlm_path = _download_wavlm_onnx(revision=revision)
+                self._wavlm_session = ort.InferenceSession(
+                    str(wavlm_path), providers=["CPUExecutionProvider"]
+                )
+
+            from personalitylinmult.inference.audio_features_onnx import extract_wavlm_onnx
+
+            features["wavlm"] = extract_wavlm_onnx(audio_path, self._wavlm_session)
+        if "egemaps" in self.feature_names:
+            from personalitylinmult.inference.egemaps_features import (
+                download_egemaps_stats,
+                extract_egemaps,
             )
 
-        from personalitylinmult.inference.audio_features_onnx import extract_wavlm_onnx
-
-        features = extract_wavlm_onnx(audio_path, self._wavlm_session)
-        return self.predict({"wavlm": features})
+            if self._egemaps_stats is None:
+                self._egemaps_stats = download_egemaps_stats(revision=revision)
+            features["egemaps"] = extract_egemaps(audio_path, self._egemaps_stats)
+        return self.predict(features)
 
     AVT_FEATURE_NAMES = (
         "wavlm",
@@ -540,6 +554,31 @@ class PersonalityModelONNX:
                 str(path), providers=["CPUExecutionProvider"]
             )
         return self._extractor_sessions[feature_name]
+
+    def predict_from_file(
+        self, path: str, transcript: str | None = None, revision: str | None = None
+    ) -> dict[str, float]:
+        """Predict Big Five scores from a raw audio/video file, for any model id.
+
+        The one entry point that works unchanged across every model: decoding,
+        feature extraction, inference and clamping all happen inside. An
+        audio-only model runs :meth:`predict_from_audio`; the multimodal model
+        runs :meth:`predict_from_media`.
+
+        Args:
+            path (str): An audio or video file (a video for the multimodal model).
+            transcript (str | None): Multimodal model only: the clip's
+                transcript; ``None`` transcribes with Whisper, ``""`` skips text.
+                Ignored by audio-only models.
+            revision (str | None): HF Hub revision for the shared extractor
+                downloads; ``None`` uses the default branch.
+
+        Returns:
+            dict[str, float]: ``{trait: score}`` in ``[0, 1]``, in the model's trait order.
+        """
+        if set(self.feature_names) <= self.AUDIO_FEATURE_NAMES:
+            return self.predict_from_audio(path, revision=revision)
+        return self.predict_from_media(path, transcript=transcript, revision=revision)
 
     def predict_from_media(
         self,

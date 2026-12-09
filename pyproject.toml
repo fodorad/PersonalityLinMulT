@@ -147,7 +147,9 @@ onnx = [
   # face crop, not a raw frame) and Whisper ASR fallback (transcript=None)
   # both go through exordium -- see onnx.py's module docstring for why
   # these two steps stay torch/exordium-based rather than ONNX.
-  "exordium[video,text]>=2.11.3",
+  # The audio extra brings openSMILE: predict_from_audio's eGeMAPS models
+  # (egemaps_*, wavlm-egemaps_*) extract their LLDs with it (CPU, torch-free).
+  "exordium[audio,video,text]>=2.11.3",
 ]
 dev = [
   "ruff",
@@ -178,14 +180,18 @@ packages = ["personalitylinmult"]
 # The preprocess scripts are standalone research CLIs needing the heavy
 # extraction stack (whisperx, torchcodec, …). The data layer and the training
 # code are library API and ship.
-exclude = ["personalitylinmult/preprocess", "data/"]
+# "/data/" is anchored: a bare "data/" also matched personalitylinmult/data/
+# and silently dropped the data layer from the published wheel.
+exclude = ["personalitylinmult/preprocess", "/data/"]
 
 [tool.hatch.build.targets.sdist]
 packages = ["personalitylinmult"]
 # The preprocess scripts are standalone research CLIs needing the heavy
 # extraction stack (whisperx, torchcodec, …). The data layer and the training
 # code are library API and ship.
-exclude = ["personalitylinmult/preprocess", "data/"]
+# "/data/" is anchored: a bare "data/" also matched personalitylinmult/data/
+# and silently dropped the data layer from the published wheel.
+exclude = ["personalitylinmult/preprocess", "/data/"]
 
 [tool.uv]
 override-dependencies = [

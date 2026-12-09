@@ -32,6 +32,16 @@ jobs:
       with:
         enable-cache: true
 
+    # ffmpeg decodes every raw clip (WavLM/eGeMAPS/AVT pipelines); without it the
+    # audio/video tests skip and their code goes untested and uncovered.
+    - name: Install ffmpeg (Linux)
+      if: runner.os == 'Linux'
+      run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+    - name: Install ffmpeg (macOS)
+      if: runner.os == 'macOS'
+      run: brew install ffmpeg
+
     - name: Install dependencies
       run: uv sync --extra dev --extra docs --extra onnx --extra serve --extra train --extra demo
 

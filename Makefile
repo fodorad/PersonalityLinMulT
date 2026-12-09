@@ -5,7 +5,7 @@
         textual-xlm-roberta-fi textual-mmbert-fi textual-fi \
         visual-marlin-fi visual-dinov2-fi visual-emotieffnet-fi visual-farl-fi visual-fi \
         features-fi hdf5-fi hdf5-fi-smoke pipeline-fi push-fi-h5 pull-fi-h5 push-hf-card \
-        push-champion-model pull-champion-model push-hf-model-card tail-report \
+        push-champion-model pull-champion-model push-hf-model-card push-hf-space tail-report \
         train-fi-bigfive train-fi-interview train-fi-bigfive-mult \
         train-fi-a train-fi-wavlm train-fi-emotion2vec train-fi-audio-group lr-find-fi-wavlm \
         train-fi-windows train-fi-smoke train-fi-random-l1 ablation ablation-smoke mlflow-ui \
@@ -34,7 +34,7 @@ help:
 	@echo "FI eGeMAPS exp:      acoustic-egemaps-fi | normalize-egemaps-fi | hdf5-fi-exp-egemaps"
 	@echo "FI artifact (HF):    push-fi-h5 | pull-fi-h5"
 	@echo "FI model weights (HF): push-champion-model MODEL_ID=... CKPT=... |"
-	@echo "                     pull-champion-model MODEL_ID=... | push-hf-model-card"
+	@echo "                     pull-champion-model MODEL_ID=... | push-hf-model-card | push-hf-space"
 	@echo "FI training:         train-fi-bigfive | train-fi-interview | train-fi-bigfive-mult |"
 	@echo "                     train-fi-windows | train-fi-smoke | mlflow-ui"
 	@echo "FI audio group:      train-fi-a | train-fi-wavlm | train-fi-emotion2vec | train-fi-audio-group"
@@ -420,6 +420,13 @@ push-hf-model-card:
 	HF_XET_HIGH_PERFORMANCE=1 uv run hf upload $(HF_MODEL_REPO) \
 		$(HF_MODEL_CARD_BUILD) README.md --repo-type model
 
+# Publish the Gradio demo (app/) to the HF Space. The Space installs
+# personalitylinmult from GitHub main, so push it after the change is merged.
+HF_SPACE_REPO ?= fodorad/personalitylinmult-fi
+push-hf-space:
+	HF_XET_HIGH_PERFORMANCE=1 uv run hf upload $(HF_SPACE_REPO) app . --repo-type space \
+		--exclude "__pycache__/*" --exclude ".DS_Store"
+
 # ── FI training ────────────────────────────────────────────────────────────────
 # Two separate tasks over the same features: big-five trait regression (on
 # emotional_stability, not neuroticism) and interview-variable regression.
@@ -614,8 +621,10 @@ SERVE_PORT_LOCAL ?= 8080
 # MODEL=avt_best-ccc` deploys avt_best-ccc's image *and* runs it with
 # MODEL_ID=avt_best-ccc -- one variable to set, not two kept in sync by hand.
 # Override explicitly only if the image and the runtime MODEL_ID genuinely
-# need to differ.
-SERVE_MODEL_ID ?= $(MODEL)
+# need to differ. Without MODEL= on the command line, MODEL is the MLflow
+# registry name above (not an HF model id), so the server falls back to
+# wavlm_best-ccc instead of failing to download a non-existent id.
+SERVE_MODEL_ID ?= $(if $(filter command line environment,$(origin MODEL)),$(MODEL),wavlm_best-ccc)
 
 build-serve-docker:
 	docker build --platform linux/amd64 -f deploy/Dockerfile -t $(SERVE_IMAGE) .

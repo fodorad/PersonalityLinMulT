@@ -29,6 +29,40 @@ class TestPackage(unittest.TestCase):
         self.assertTrue(personalitylinmult.CONFIG_DIR.is_dir())
 
 
+class TestWheelContents(unittest.TestCase):
+    """The built wheel must ship every library subpackage (preprocess excepted)."""
+
+    def test_every_subpackage_is_in_the_wheel(self):
+        import shutil
+        import subprocess
+        import tempfile
+        import zipfile
+
+        import personalitylinmult
+
+        if shutil.which("uv") is None:
+            self.skipTest("uv not installed")
+        root = personalitylinmult.PROJECT_ROOT
+        expected = {
+            str(init.parent.relative_to(root))
+            for init in personalitylinmult.LIBRARY_ROOT.rglob("__init__.py")
+            if "preprocess" not in init.parts
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(
+                ["uv", "build", "--wheel", "--out-dir", tmp, str(root)],
+                capture_output=True,
+                check=True,
+            )
+            (wheel,) = Path(tmp).glob("*.whl")
+            shipped = {
+                str(Path(name).parent)
+                for name in zipfile.ZipFile(wheel).namelist()
+                if name.endswith("__init__.py")
+            }
+        self.assertEqual(sorted(expected - shipped), [])
+
+
 class TestShippedConfigs(unittest.TestCase):
     """The configs under config/FI must load and validate as shipped."""
 

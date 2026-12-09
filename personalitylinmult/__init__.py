@@ -23,5 +23,6 @@ CONFIG_DIR = PROJECT_ROOT / "config"
 """Root of the experiment configs (``config/FI/{features,data,model,train}``)."""
 
 from personalitylinmult.model import PersonalityModel  # noqa: E402
+from personalitylinmult.onnx import PersonalityModelONNX  # noqa: E402 -- onnxruntime loads lazily
 
-__all__ = ["PersonalityModel", "__version__"]
+__all__ = ["PersonalityModel", "PersonalityModelONNX", "__version__"]

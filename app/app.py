@@ -1,8 +1,11 @@
 """Gradio demo for the PersonalityLinMulT Big Five models.
 
-A Hugging Face Space front end for this project's two champions:
+A Hugging Face Space front end for every trained model of the README's
+"Pretrained models" table (:data:`MODEL_IDS`):
 
-- ``wavlm_best-ccc`` — audio-only (LinT). Upload an audio *or video* clip; a
+- Audio-only models -- ``wavlm_best-ccc``, ``wavlm_best-l1`` (LinT on WavLM),
+  ``wavlm-egemaps_ccc`` (LinMulT on WavLM + eGeMAPS), ``egemaps_ccc`` and
+  ``egemaps_l1`` (LinT on eGeMAPS). Upload an audio *or video* clip; a
   video's audio track is extracted automatically (mono 44.1 kHz, matching
   training). Supports both the ``pytorch`` and ``onnx`` backends below.
 - ``avt_best-ccc`` — full multimodal (LinMulT): audio + video frames + face
@@ -18,7 +21,7 @@ A Hugging Face Space front end for this project's two champions:
   per-feature extraction the ``pytorch`` backend could replicate simply.
 
 A **backend dropdown** picks between the two inference paths this project
-supports for the audio-only champion:
+supports for the audio-only models:
 
 - ``pytorch`` — ``PersonalityModel.from_pretrained`` (``torch``/``lightning``).
 - ``onnx`` — ``PersonalityModelONNX.from_pretrained`` + ``predict_from_audio``
@@ -80,12 +83,19 @@ def _noop() -> None:
 
 TRAITS = ["openness", "conscientiousness", "extraversion", "agreeableness", "emotional_stability"]
 
-MODEL_IDS = ("wavlm_best-ccc", "avt_best-ccc")
-"""HF Hub model ids for this project's two champions (see README.md's
-"Pretrained models" table): ``wavlm_best-ccc`` (LinT, audio-only,
-mean_one_minus_mae=0.8918, mean_ccc=0.5604, mean_std_ratio=1.0013) and
-``avt_best-ccc`` (LinMulT, full multimodal, mean_one_minus_mae=0.9074,
-mean_ccc=0.6901, mean_std_ratio=0.9924)."""
+MODEL_IDS = (
+    "wavlm_best-ccc",
+    "avt_best-ccc",
+    "wavlm_best-l1",
+    "wavlm-egemaps_ccc",
+    "egemaps_ccc",
+    "egemaps_l1",
+)
+"""HF Hub model ids of every trained model in README.md's "Pretrained models"
+table (test metrics are listed there)."""
+
+AVT_MODEL_ID = "avt_best-ccc"
+"""The one multimodal model: ONNX-only, via ``predict_from_media``."""
 
 BACKENDS = ("pytorch", "onnx")
 
@@ -142,7 +152,7 @@ def _scores_to_plot(scores: dict[str, float]):
 def _predict_pytorch(model_id: str, clip_path: str, log) -> dict[str, float]:
     """Run the PyTorch path: manual extract-per-feature, then predict.
 
-    Only the audio-only champion is supported here -- see this module's
+    Only the audio-only models are supported here -- see this module's
     docstring for why ``avt_best-ccc`` is ONNX-only.
 
     Args:
@@ -160,14 +170,21 @@ def _predict_pytorch(model_id: str, clip_path: str, log) -> dict[str, float]:
         extract_emotion2vec,
         extract_wavlm,
     )
+    from personalitylinmult.inference.egemaps_features import (
+        download_egemaps_stats,
+        extract_egemaps,
+    )
+
+    def _egemaps(path, device_id: int):  # noqa: ARG001 -- openSMILE is CPU-only
+        return extract_egemaps(path, download_egemaps_stats())
 
     model = _load(model_id, "pytorch")
-    extractors = {"wavlm": extract_wavlm, "emotion2vec": extract_emotion2vec}
+    extractors = {"wavlm": extract_wavlm, "emotion2vec": extract_emotion2vec, "egemaps": _egemaps}
     unknown = set(model.feature_names) - set(extractors)
     if unknown:
         raise gr.Error(
-            f"The pytorch backend only supports the audio-only champion "
-            f"(wavlm/emotion2vec); {model_id!r} needs {sorted(unknown)}. "
+            f"The pytorch backend only supports the audio-only models "
+            f"(wavlm/emotion2vec/egemaps); {model_id!r} needs {sorted(unknown)}. "
             "Pick the onnx backend instead."
         )
 
@@ -206,8 +223,8 @@ def _predict_onnx(
 ) -> dict[str, float]:
     """Run the ONNX path: the full pipeline in one call.
 
-    Dispatches on ``model_id``: the audio-only champion runs
-    ``predict_from_audio`` (decode -> WavLM -> LinT); the AVT champion runs
+    Dispatches on the model's features: an audio-only model runs
+    ``predict_from_audio`` (decode -> WavLM/eGeMAPS -> head); the AVT model runs
     ``predict_from_media`` (face detection/tracking + optional Whisper ASR +
     six ONNX feature extractors + the trained LinMulT head).
 
@@ -224,8 +241,10 @@ def _predict_onnx(
     """
     model = _load(model_id, "onnx")
 
-    if list(model.feature_names) == ["wavlm"]:
-        log("Running full ONNX pipeline (decode -> WavLM -> LinT)...")
+    from personalitylinmult.onnx import PersonalityModelONNX
+
+    if set(model.feature_names) <= PersonalityModelONNX.AUDIO_FEATURE_NAMES:
+        log(f"Running full ONNX audio pipeline (decode -> {'+'.join(model.feature_names)})...")
         t0 = time.perf_counter()
         scores = model.predict_from_audio(clip_path)
         log(f"  total: {time.perf_counter() - t0:.3f}s")
@@ -321,7 +340,7 @@ def _on_model_change(model_id: str):
         is ONNX-only, so selecting it forces the backend dropdown to
         ``"onnx"``.
     """
-    is_avt = model_id != "wavlm_best-ccc"
+    is_avt = model_id == AVT_MODEL_ID
     backend_update = gr.update(value="onnx") if is_avt else gr.update()
     return gr.update(visible=is_avt), gr.update(visible=is_avt), backend_update
 
@@ -331,7 +350,7 @@ def build_demo() -> gr.Blocks:
     with gr.Blocks(title="Big Five") as demo:
         gr.Markdown("# Big Five")
         gr.Markdown(
-            "Pick a champion model and backend, upload a clip, and compare timings "
+            "Pick a model and backend, upload a clip, and compare timings "
             "on the fly — the progress log below reports each stage's wall-clock time."
         )
 
@@ -341,15 +360,15 @@ def build_demo() -> gr.Blocks:
                 choices=list(MODEL_IDS),
                 value="wavlm_best-ccc",
                 label="Model",
-                info="wavlm_best-ccc = audio-only (LinT). "
-                "avt_best-ccc = full multimodal (LinMulT).",
+                info="avt_best-ccc = full multimodal (LinMulT, video). "
+                "Every other id is audio-only (audio or video upload).",
             )
             backend_in = gr.Dropdown(
                 choices=list(BACKENDS),
                 value="pytorch",
                 label="Backend",
-                info="pytorch = torch/lightning (audio-only champion only). "
-                "onnx = onnxruntime, full pipeline (both champions).",
+                info="pytorch = torch/lightning (audio-only models). "
+                "onnx = onnxruntime, full pipeline (every model).",
             )
 
         # Row 2: the upload box.
@@ -359,7 +378,7 @@ def build_demo() -> gr.Blocks:
             file_types=["audio", "video"],
         )
 
-        # Row 3: AVT-only transcript controls, hidden for the audio-only champion.
+        # Row 3: AVT-only transcript controls, hidden for the audio-only models.
         with gr.Row():
             transcript_in = gr.Textbox(
                 label="Transcript (optional, AVT only)",
