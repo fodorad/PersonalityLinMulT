@@ -11,6 +11,19 @@ Conventional Commits.
 
 ---
 
+## [3.2.0](https://github.com/fodorad/PersonalityLinMulT/compare/v3.1.1...v3.2.0) (2026-12-09)
+
+
+### Features
+
+* add L/M/H tail metrics, wavlm_best-l1 and published models for the whole table ([#35](https://github.com/fodorad/PersonalityLinMulT/issues/35)) ([50d96a3](https://github.com/fodorad/PersonalityLinMulT/commit/50d96a3a88f1aa6b275a83e6ca5622cc8b1aa2b7))
+* make every trained model usable by id from a pip install ([#37](https://github.com/fodorad/PersonalityLinMulT/issues/37)) ([80a1512](https://github.com/fodorad/PersonalityLinMulT/commit/80a151290298ef35bee7dec3bebe04c0e036070a))
+
+
+### Bug Fixes
+
+* publish the HF Space with upload_folder instead of the repo-creating CLI ([#38](https://github.com/fodorad/PersonalityLinMulT/issues/38)) ([a40469d](https://github.com/fodorad/PersonalityLinMulT/commit/a40469d79731902e2147d7012d8240d571bbabf3))
+
 ## [3.1.1](https://github.com/fodorad/PersonalityLinMulT/compare/v3.1.0...v3.1.1) (2026-12-02)
 
 
