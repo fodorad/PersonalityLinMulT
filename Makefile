@@ -423,9 +423,12 @@ push-hf-model-card:
 # Publish the Gradio demo (app/) to the HF Space. The Space installs
 # personalitylinmult from GitHub main, so push it after the change is merged.
 HF_SPACE_REPO ?= fodorad/personalitylinmult-fi
+# upload_folder, not `hf upload`: the CLI first calls repo create, which HF now
+# refuses (402) for Gradio Spaces without PRO even when the Space already exists.
 push-hf-space:
-	HF_XET_HIGH_PERFORMANCE=1 uv run hf upload $(HF_SPACE_REPO) app . --repo-type space \
-		--exclude "__pycache__/*" --exclude ".DS_Store"
+	uv run python -c "from huggingface_hub import HfApi; HfApi().upload_folder( \
+		repo_id='$(HF_SPACE_REPO)', repo_type='space', folder_path='app', \
+		ignore_patterns=['__pycache__/*', '.DS_Store'])"
 
 # ── FI training ────────────────────────────────────────────────────────────────
 # Two separate tasks over the same features: big-five trait regression (on
