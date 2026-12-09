@@ -186,6 +186,7 @@ as spread out as the real trait values) while 1-MAE barely moved.
 | `{split}/one_minus_mae/{trait}` | per-trait 1 − MAE — reported, not selected on |
 | `{split}/pearson_r/{trait}` | ranks clips correctly, ignoring bias |
 | `{split}/r2/{trait}` | variance explained vs. predicting the mean |
+| tail metrics (L/M/H) | see [Tail metrics](#tail-metrics-extreme-values-not-just-the-middle) |
 
 ### Analysis window
 
@@ -249,17 +250,60 @@ is a config field (`model.family`), validated against the feature count.
 
 `pip install personalitylinmult` and `PersonalityModel.from_pretrained(model_id)` downloads directly from the public [HF Hub model repo](https://huggingface.co/fodorad/personalitylinmult-fi-models) — no MLflow, no repo clone. Every id below follows `{features joined by "_", multiword names use "-"}_best-{metric}` (e.g. `wavlm_best-ccc`); the architecture (LinT vs. LinMulT) is never part of the id — a checkpoint is self-describing, so `from_pretrained` reads it off the downloaded checkpoint automatically.
 
-| Model id | Modality | Architecture | Test 1-MAE | Test CCC | Test Pearson r | Test std_ratio | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `avt_best-ccc` | acoustic + visual + textual (all 7 features) | LinMulT | **0.9074** | **0.6901** | **0.7086** | 0.9924 | **available, deployed** — see [Deployments](#deployments) |
-| `wavlm_best-ccc` | acoustic (WavLM) only | LinT | 0.8918 | 0.5604 | 0.5609 | **1.0013** | **available, deployed** — see [Deployments](#deployments) |
-| `wavlm-egemaps_ccc` | acoustic (WavLM + eGeMAPS LLD) | LinMulT | 0.8856 | 0.5543 | 0.5600 | 1.0929 | experiment, not promoted — see [Experiments](https://fodorad.github.io/PersonalityLinMulT/experiments.html) |
-| `egemaps_ccc` | acoustic (eGeMAPS LLD, 25-d @ 100 Hz) | LinT | 0.8710 | 0.4908 | 0.5062 | 1.1519 | experiment, not promoted |
-| `egemaps_l1` | acoustic (eGeMAPS LLD, 25-d @ 100 Hz) | LinT | 0.8973 | 0.4461 | 0.4932 | 0.6378 | experiment, not promoted |
-| `random-input_l1` | none (random N(0, 1) noise, resampled on every access) | LinT | 0.8810 | 0.0005 | 0.0039 | 0.0657 | baseline: the network learns the mean |
-| `train-mean` | none (constant: train-set mean per trait) | — | 0.8814 | 0.0000 | n/a | 0.0000 | baseline: no model, r is undefined for a constant prediction |
+| Model id | Modality | Architecture | Test 1-MAE | Test CCC | Test Pearson r | Test std_ratio | Test 1-MAE L / M / H | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `avt_best-ccc` | acoustic + visual + textual (all 7 features) | LinMulT | **0.9074** | **0.6901** | **0.7086** | 0.9924 | 0.878 / 0.912 / 0.918 | **available, deployed** — see [Deployments](#deployments) |
+| `wavlm_best-ccc` | acoustic (WavLM) only | LinT | 0.8918 | 0.5604 | 0.5609 | **1.0013** | 0.863 / 0.900 / 0.885 | **available, deployed** — see [Deployments](#deployments) |
+| `wavlm_best-l1` | acoustic (WavLM) only | LinT | 0.9026 | 0.4908 | 0.5551 | 0.6106 | 0.838 / 0.927 / 0.863 | **available**, not promoted (l1 loss, checkpoint selected on val 1-MAE) |
+| `wavlm-egemaps_ccc` | acoustic (WavLM + eGeMAPS LLD) | LinMulT | 0.8856 | 0.5543 | 0.5600 | 1.0929 | 0.868 / 0.892 / 0.876 | **available**, not promoted — see [Experiments](https://fodorad.github.io/PersonalityLinMulT/experiments.html) |
+| `egemaps_ccc` | acoustic (eGeMAPS LLD, 25-d @ 100 Hz) | LinT | 0.8710 | 0.4908 | 0.5062 | 1.1519 | 0.822 / 0.878 / 0.890 | **available**, not promoted |
+| `egemaps_l1` | acoustic (eGeMAPS LLD, 25-d @ 100 Hz) | LinT | 0.8973 | 0.4461 | 0.4932 | 0.6378 | 0.829 / 0.922 / 0.857 | **available**, not promoted |
+| `random-input_l1` | none (random N(0, 1) noise, resampled on every access) | LinT | 0.8810 | 0.0005 | 0.0039 | 0.0657 | 0.753 / 0.930 / 0.800 | baseline: the network learns the mean |
+| `train-mean` | none (constant: train-set mean per trait) | — | 0.8814 | 0.0000 | n/a | 0.0000 | 0.769 / 0.930 / 0.784 | baseline: no model, r is undefined for a constant prediction |
 
-Both are promoted, real champions, and both are fully wired into every live surface (public API, ONNX export, Docker/Cloud Run server, HF Space, showcase notebook). Full multimodal fusion (`avt_best-ccc`) beats audio-only on every accuracy metric (1-MAE, CCC, Pearson r), confirming visual and textual signal genuinely add information beyond speech alone; audio-only edges it out on `std_ratio` (prediction-vs-target variance ratio — 1.0013 vs. 0.9924, both close to the ideal of 1.0). `avt_best-ccc`'s live-extraction path (`PersonalityModelONNX.predict_from_media`, ONNX-only — see [ONNX optimization](#onnx-optimization)) runs face detection/tracking plus six ONNX feature extractors, with an optional Whisper ASR step when no transcript is supplied.
+All six trained ids load the same way (`PersonalityModel.from_pretrained(id)`, and `PersonalityModelONNX.from_pretrained(id)` with the `[onnx]` extra; ONNX matches PyTorch to <1e-6). `wavlm_best-l1` also supports `predict_from_audio`. The eGeMAPS-based ids take pre-extracted features: 25 LLDs at 100 Hz, z-scored with the published `egemaps_zscore.json` (same HF repo); raw-audio extraction for them is not wired in yet.
+
+The two **deployed** champions (`wavlm_best-ccc`, `avt_best-ccc`) are promoted, real champions, and both are fully wired into every live surface (public API, ONNX export, Docker/Cloud Run server, HF Space, showcase notebook). Full multimodal fusion (`avt_best-ccc`) beats audio-only on every accuracy metric (1-MAE, CCC, Pearson r), confirming visual and textual signal genuinely add information beyond speech alone; audio-only edges it out on `std_ratio` (prediction-vs-target variance ratio — 1.0013 vs. 0.9924, both close to the ideal of 1.0). `avt_best-ccc`'s live-extraction path (`PersonalityModelONNX.predict_from_media`, ONNX-only — see [ONNX optimization](#onnx-optimization)) runs face detection/tracking plus six ONNX feature extractors, with an optional Whisper ASR step when no transcript is supplied.
+
+## Tail metrics: extreme values, not just the middle
+
+Every trait's test targets are bell-shaped, so pooled metrics are dominated by the
+middle. To see whether a model commits to low and high values, each trait's test clips
+are split by the **train** mean ± std into `L` (`[0, mean−std)`), `M`
+(`[mean−std, mean+std)`) and `H` (`[mean+std, 1]`), about 310 / 1350 / 320 clips per
+trait, and every model is scored on each class separately (five-trait mean). CCC and
+Pearson r are left out on purpose: inside a narrow slice they measure range
+restriction, not model quality.
+
+![L/M/H classes](docs/assets/tail_classes.png)
+
+| metric | meaning |
+| --- | --- |
+| 1-MAE L / M / H | 1 − mean absolute error on the class |
+| bias L / H | mean(pred − target); regression to the mean is `+` on L and `−` on H |
+| recall L / H | share of the class whose *prediction* lands in the same class |
+| AUC L / H | rank AUC of the prediction for "is L" / "is H": ordering of extremes, calibration ignored |
+| tail 1-MAE | mean of the L and H 1-MAE |
+
+| Model id | 1-MAE L | 1-MAE M | 1-MAE H | bias L | bias H | recall L | recall H | AUC L | AUC H | tail 1-MAE |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `avt_best-ccc` | 0.8778 | 0.9116 | 0.9179 | +0.0973 | -0.0336 | 0.424 | 0.631 | 0.871 | 0.851 | 0.8979 |
+| `wavlm_best-ccc` | 0.8633 | 0.8998 | 0.8852 | +0.0984 | -0.0956 | 0.444 | 0.444 | 0.800 | 0.779 | 0.8743 |
+| `wavlm_best-l1` | 0.8382 | 0.9266 | 0.8634 | +0.1588 | -0.1351 | 0.171 | 0.155 | 0.795 | 0.776 | 0.8508 |
+| `wavlm-egemaps_ccc` | 0.8683 | 0.8917 | 0.8765 | +0.0747 | -0.0975 | 0.513 | 0.450 | 0.797 | 0.778 | 0.8724 |
+| `egemaps_ccc` | 0.8221 | 0.8776 | 0.8899 | +0.1213 | -0.0668 | 0.369 | 0.556 | 0.769 | 0.743 | 0.8560 |
+| `egemaps_l1` | 0.8288 | 0.9224 | 0.8575 | +0.1654 | -0.1410 | 0.190 | 0.151 | 0.758 | 0.737 | 0.8431 |
+| `random-input_l1` | 0.7534 | 0.9296 | 0.8000 | +0.2466 | -0.2000 | 0.000 | 0.000 | 0.512 | 0.507 | 0.7767 |
+| `train-mean` | 0.7693 | 0.9305 | 0.7835 | +0.2307 | -0.2165 | 0.000 | 0.000 | 0.500 | 0.500 | 0.7764 |
+
+![Tail metrics per model](docs/assets/tail_models.png)
+
+Reading it: `train-mean` and `random-input_l1` look best on `M` and worst on `L`/`H`,
+never predicting an extreme (recall 0, AUC 0.5). `avt_best-ccc` is clearly best on
+both tails; CCC-trained audio models reach roughly 2–3× the extreme recall of the
+L1-trained ones (`wavlm_best-l1`, `egemaps_l1`), which win on `M` but shrink toward the mean
+(std_ratio 0.61–0.64). Reproduce with `make tail-report` (code:
+`personalitylinmult/train/tail_metrics.py`).
 
 **Reproducing each champion's training run:**
 
