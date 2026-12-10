@@ -11,6 +11,13 @@ Conventional Commits.
 
 ---
 
+## [3.2.1](https://github.com/fodorad/PersonalityLinMulT/compare/v3.2.0...v3.2.1) (2026-12-10)
+
+
+### Documentation
+
+* publish fi_audio-only.h5 (WavLM + eGeMAPS) beside fi.h5 and map each feature to its file ([#39](https://github.com/fodorad/PersonalityLinMulT/issues/39)) ([a297bfa](https://github.com/fodorad/PersonalityLinMulT/commit/a297bfa3f98605fc7c667aede0f125ed60fb87b8))
+
 ## [3.2.0](https://github.com/fodorad/PersonalityLinMulT/compare/v3.1.1...v3.2.0) (2026-12-09)
 
 
