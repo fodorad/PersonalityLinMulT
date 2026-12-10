@@ -1,10 +1,11 @@
 .PHONY: install dev install-docs train preprocess fix lint type-check test docs docs-serve docs-deploy check clean help \
         preprocess-fi vdets-fi tracks-fi transcript-fi \
         acoustic-wavlm-fi acoustic-emotion2vec-fi acoustic-fi \
-        acoustic-egemaps-fi normalize-egemaps-fi hdf5-fi-exp-egemaps \
+        acoustic-egemaps-fi normalize-egemaps-fi hdf5-fi-egemaps \
         textual-xlm-roberta-fi textual-mmbert-fi textual-fi \
         visual-marlin-fi visual-dinov2-fi visual-emotieffnet-fi visual-farl-fi visual-fi \
-        features-fi hdf5-fi hdf5-fi-smoke pipeline-fi push-fi-h5 pull-fi-h5 push-hf-card \
+        features-fi hdf5-fi hdf5-fi-smoke pipeline-fi push-fi-h5 pull-fi-h5 \
+        push-fi-audio-only-h5 pull-fi-audio-only-h5 push-hf-card \
         push-champion-model pull-champion-model push-hf-model-card push-hf-space tail-report \
         train-fi-bigfive train-fi-interview train-fi-bigfive-mult \
         train-fi-a train-fi-wavlm train-fi-emotion2vec train-fi-audio-group lr-find-fi-wavlm \
@@ -31,8 +32,8 @@ help:
 	@echo "                     visual-marlin-fi | visual-dinov2-fi | visual-emotieffnet-fi |"
 	@echo "                     visual-farl-fi | visual-fi |"
 	@echo "                     features-fi | hdf5-fi | hdf5-fi-smoke | pipeline-fi"
-	@echo "FI eGeMAPS exp:      acoustic-egemaps-fi | normalize-egemaps-fi | hdf5-fi-exp-egemaps"
-	@echo "FI artifact (HF):    push-fi-h5 | pull-fi-h5"
+	@echo "FI eGeMAPS:          acoustic-egemaps-fi | normalize-egemaps-fi | hdf5-fi-egemaps"
+	@echo "FI artifact (HF):    push-fi-h5 | pull-fi-h5 | push-fi-audio-only-h5 | pull-fi-audio-only-h5"
 	@echo "FI model weights (HF): push-champion-model MODEL_ID=... CKPT=... |"
 	@echo "                     pull-champion-model MODEL_ID=... | push-hf-model-card | push-hf-space"
 	@echo "FI training:         train-fi-bigfive | train-fi-interview | train-fi-bigfive-mult |"
@@ -152,8 +153,8 @@ probe-fi-egemaps:
 acoustic-fi: acoustic-wavlm-fi acoustic-emotion2vec-fi
 
 # ── FI eGeMAPS experiment (not part of acoustic-fi / pipeline-fi) ─────────────
-# Raw LLDs -> train-only z-score -> separate exp_egemaps.h5 (gitignored, never
-# published). Run in this order; fi.h5 is never modified.
+# Raw LLDs -> train-only z-score -> separate fi_audio-only.h5 (WavLM +
+# eGeMAPS; published beside fi.h5). Run in this order; fi.h5 is never modified.
 acoustic-egemaps-fi:
 	uv run python personalitylinmult/preprocess/fi/acoustic_egemaps.py $(ARGS)
 
@@ -161,7 +162,7 @@ normalize-egemaps-fi:
 	uv run python -m personalitylinmult.data.egemaps \
 		--names-file data/processed/FI/egemaps_names.json $(ARGS)
 
-hdf5-fi-exp-egemaps:
+hdf5-fi-egemaps:
 	$(MAKE) hdf5-fi FI_DATA_CONFIG=config/FI/data/wavlm_egemaps.yaml
 
 textual-xlm-roberta-fi:
@@ -223,6 +224,17 @@ push-fi-h5:
 pull-fi-h5:
 	HF_XET_HIGH_PERFORMANCE=1 uv run hf download $(HF_DATASET_REPO) fi.h5 \
 		--repo-type dataset --local-dir $(dir $(FI_H5))
+
+# The eGeMAPS models' file (WavLM + eGeMAPS), built by hdf5-fi-egemaps.
+FI_AUDIO_ONLY_H5 ?= data/processed/FI/h5/fi_audio-only.h5
+
+push-fi-audio-only-h5:
+	HF_XET_HIGH_PERFORMANCE=1 uv run hf upload $(HF_DATASET_REPO) \
+		$(FI_AUDIO_ONLY_H5) $(notdir $(FI_AUDIO_ONLY_H5)) --repo-type dataset
+
+pull-fi-audio-only-h5:
+	HF_XET_HIGH_PERFORMANCE=1 uv run hf download $(HF_DATASET_REPO) $(notdir $(FI_AUDIO_ONLY_H5)) \
+		--repo-type dataset --local-dir $(dir $(FI_AUDIO_ONLY_H5))
 
 # Publish the HF dataset card from its single source of truth (docs/dataset.md),
 # prepending the frontmatter HF renders. docs/dataset.md stays canonical, so the

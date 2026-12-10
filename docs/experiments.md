@@ -9,7 +9,8 @@ batch 256 effective). Only the loss or the input differs, as stated per row;
 Every trained row is a published, ready-to-use model (its id in the first column): the
 weights, ONNX graphs and `egemaps_zscore.json` are in the HF model repo, and the eGeMAPS
 models extract their features from raw audio with openSMILE at inference time. The
-experiment HDF5 (`exp_egemaps.h5`) is a local training artifact and is not published.
+eGeMAPS rows train on `fi_audio-only.h5` (WavLM + eGeMAPS), published beside `fi.h5`
+in the HF dataset repo: `make pull-fi-audio-only-h5`.
 
 ## Results
 

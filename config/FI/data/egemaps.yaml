@@ -1,9 +1,9 @@
 # eGeMAPS-only arm: single-stream LinT on z-scored LLDs.
 #
-# Reads the egemaps subset of the experiment file built from
-# wavlm_egemaps.yaml (`make hdf5-fi-exp-egemaps`); it never touches fi.h5.
-# exp_egemaps.h5 lives under the gitignored data/ tree and is not published.
-h5_path: data/processed/FI/h5/exp_egemaps.h5
+# Reads the egemaps subset of fi_audio-only.h5, built from
+# wavlm_egemaps.yaml (`make hdf5-fi-egemaps`, or download it with
+# `make pull-fi-audio-only-h5`); it never touches fi.h5.
+h5_path: data/processed/FI/h5/fi_audio-only.h5
 label_csv: data/processed/FI/label.csv
 features:
   - egemaps

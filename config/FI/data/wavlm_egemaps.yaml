@@ -1,9 +1,10 @@
 # WavLM + eGeMAPS fusion arm: two-stream LinMulT.
 #
-# This is also the config that BUILDS the experiment h5 (both features), so
-# egemaps.yaml can read its egemaps subset. exp_egemaps.h5 is separate from
-# fi.h5, gitignored under data/, and never pushed to Hugging Face.
-h5_path: data/processed/FI/h5/exp_egemaps.h5
+# This is also the config that BUILDS fi_audio-only.h5 (both features), so
+# egemaps.yaml can read its egemaps subset. It is separate from fi.h5 and
+# published beside it on Hugging Face (`make push-fi-audio-only-h5` /
+# `make pull-fi-audio-only-h5`).
+h5_path: data/processed/FI/h5/fi_audio-only.h5
 label_csv: data/processed/FI/label.csv
 features:
   - wavlm
