@@ -112,6 +112,7 @@ dataset repo (see :doc:`dataset`):
 .. code-block:: bash
 
    make pull-fi-h5   # fast path: download the built fi.h5, train immediately
+   make pull-fi-audio-only-h5  # + fi_audio-only.h5 (WavLM + eGeMAPS), for the eGeMAPS models
    make pipeline-fi  # full path: rebuild fi.h5 from raw FI, for verification
 
 Training

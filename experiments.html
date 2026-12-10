@@ -198,7 +198,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">Dataset</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="dataset.html">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataset.html">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>, <code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code>)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Deployment</span></p>
 <ul>
@@ -291,7 +291,8 @@ batch 256 effective). Only the loss or the input differs, as stated per row;
 <p>Every trained row is a published, ready-to-use model (its id in the first column): the
 weights, ONNX graphs and <code class="docutils literal notranslate"><span class="pre">egemaps_zscore.json</span></code> are in the HF model repo, and the eGeMAPS
 models extract their features from raw audio with openSMILE at inference time. The
-experiment HDF5 (<code class="docutils literal notranslate"><span class="pre">exp_egemaps.h5</span></code>) is a local training artifact and is not published.</p>
+eGeMAPS rows train on <code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code> (WavLM + eGeMAPS), published beside <code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>
+in the HF dataset repo: <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">pull-fi-audio-only-h5</span></code>.</p>
 <section id="results">
 <h2>Results<a class="headerlink" href="#results" title="Link to this heading">¶</a></h2>
 <div class="table-wrapper colwidths-auto docutils container">

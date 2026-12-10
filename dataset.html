@@ -8,7 +8,7 @@
         <link rel="prefetch" href="_static/logo.svg" as="image">
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
-        <title>PersonalityLinMulT — First Impressions V2 extracted features (fi.h5) - PersonalityLinMulT documentation</title>
+        <title>PersonalityLinMulT — First Impressions V2 extracted features (fi.h5, fi_audio-only.h5) - PersonalityLinMulT documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/graphviz.css?v=4ae1632d" />
@@ -198,7 +198,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">Dataset</span></p>
 <ul class="current">
-<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>)</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>, <code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code>)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Deployment</span></p>
 <ul>
@@ -281,8 +281,8 @@
           </label>
         </div>
         <article role="main" id="furo-main-content">
-          <section id="personalitylinmult-first-impressions-v2-extracted-features-fi-h5">
-<h1>PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>)<a class="headerlink" href="#personalitylinmult-first-impressions-v2-extracted-features-fi-h5" title="Link to this heading">¶</a></h1>
+          <section id="personalitylinmult-first-impressions-v2-extracted-features-fi-h5-fi-audio-only-h5">
+<h1>PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>, <code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code>)<a class="headerlink" href="#personalitylinmult-first-impressions-v2-extracted-features-fi-h5-fi-audio-only-h5" title="Link to this heading">¶</a></h1>
 <!--
   This is the source of truth for the Hugging Face dataset card at
   https://huggingface.co/datasets/fodorad/personalitylinmult-fi
@@ -290,13 +290,13 @@
   frontmatter block (license/tags/size) that HF renders; this docs copy omits it.
 -->
 <p>Pre-extracted multimodal features for the <strong>First Impressions V2 (FI)</strong> dataset,
-packaged as a single HDF5 file for training the models in
+packaged as two HDF5 files for training the models in
 <a class="reference external" href="https://github.com/fodorad/PersonalityLinMulT"><strong>PersonalityLinMulT</strong></a>:
 Big Five personality perception and interview-variable (hireability) estimation.</p>
 <blockquote>
 <div><p>⚠️ <strong>These are derived features (embeddings), not the source videos.</strong>
 <strong>No raw ChaLearn First Impressions video, audio, or frames are re-shared
-here.</strong> This file contains only numerical feature vectors extracted from the
+here.</strong> These files contain only numerical feature vectors extracted from the
 official dataset. To obtain the raw videos, register for and download the
 dataset from the <a class="reference external" href="https://chalearnlap.cvc.uab.cat/dataset/24/description/">official ChaLearn LAP
 release</a> under its
@@ -304,25 +304,55 @@ own license terms.</p>
 </div></blockquote>
 <section id="what-this-is-for">
 <h2>What this is for<a class="headerlink" href="#what-this-is-for" title="Link to this heading">¶</a></h2>
-<p>Training reads this file <strong>and nothing else</strong> — it is the reproducibility
-boundary for the project. Pull it and train immediately, with no need to obtain
-the raw videos or re-run the multi-hour GPU feature extraction:</p>
+<p>Training reads these files <strong>and nothing else</strong> — they are the reproducibility
+boundary for the project. Pull them and train immediately, with no need to obtain
+the raw videos or re-run the multi-hour GPU feature extraction.</p>
+<section id="which-file-holds-which-data">
+<h3>Which file holds which data<a class="headerlink" href="#which-file-holds-which-data" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>file</p></th>
+<th class="head"><p>size</p></th>
+<th class="head"><p>features</p></th>
+<th class="head"><p>models trained on it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fi.h5</span></code></p></td>
+<td><p>~33 GB</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wavlm</span></code>, <code class="docutils literal notranslate"><span class="pre">emotion2vec</span></code>, <code class="docutils literal notranslate"><span class="pre">dinov2</span></code>, <code class="docutils literal notranslate"><span class="pre">emotieffnet</span></code>, <code class="docutils literal notranslate"><span class="pre">farl</span></code>, <code class="docutils literal notranslate"><span class="pre">xlm_roberta_gt</span></code>, <code class="docutils literal notranslate"><span class="pre">mmbert_gt</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">avt_best-ccc</span></code>, <code class="docutils literal notranslate"><span class="pre">wavlm_best-ccc</span></code>, <code class="docutils literal notranslate"><span class="pre">wavlm_best-l1</span></code>, <code class="docutils literal notranslate"><span class="pre">random-input_l1</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code></p></td>
+<td><p>~10 GB</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wavlm</span></code>, <code class="docutils literal notranslate"><span class="pre">egemaps</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wavlm-egemaps_ccc</span></code>, <code class="docutils literal notranslate"><span class="pre">egemaps_ccc</span></code>, <code class="docutils literal notranslate"><span class="pre">egemaps_l1</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Both files hold the same 10 000 clips, labels and train/valid/test split. <code class="docutils literal notranslate"><span class="pre">wavlm</span></code>
+is identical in both; <code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code> repeats it so the WavLM + eGeMAPS fusion
+model reads both of its features from one file.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># In a clone of https://github.com/fodorad/PersonalityLinMulT</span>
-make<span class="w"> </span>pull-fi-h5<span class="w">        </span><span class="c1"># downloads fi.h5 into data/processed/FI/h5/</span>
-make<span class="w"> </span>train-fi-bigfive<span class="w">  </span><span class="c1"># train Big Five regression</span>
+make<span class="w"> </span>pull-fi-h5<span class="w">             </span><span class="c1"># fi.h5 into data/processed/FI/h5/</span>
+make<span class="w"> </span>pull-fi-audio-only-h5<span class="w">  </span><span class="c1"># fi_audio-only.h5 into data/processed/FI/h5/</span>
+make<span class="w"> </span>train-fi-bigfive<span class="w">       </span><span class="c1"># train Big Five regression</span>
 </pre></div>
 </div>
 <p>Or download directly:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">huggingface_hub</span><span class="w"> </span><span class="kn">import</span> <span class="n">hf_hub_download</span>
 <span class="n">path</span> <span class="o">=</span> <span class="n">hf_hub_download</span><span class="p">(</span>
-    <span class="s2">&quot;fodorad/personalitylinmult-fi&quot;</span><span class="p">,</span> <span class="s2">&quot;fi.h5&quot;</span><span class="p">,</span> <span class="n">repo_type</span><span class="o">=</span><span class="s2">&quot;dataset&quot;</span>
+    <span class="s2">&quot;fodorad/personalitylinmult-fi&quot;</span><span class="p">,</span> <span class="s2">&quot;fi.h5&quot;</span><span class="p">,</span> <span class="n">repo_type</span><span class="o">=</span><span class="s2">&quot;dataset&quot;</span>  <span class="c1"># or &quot;fi_audio-only.h5&quot;</span>
 <span class="p">)</span>
 </pre></div>
 </div>
 </section>
+</section>
 <section id="contents">
 <h2>Contents<a class="headerlink" href="#contents" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">fi.h5</span></code> — 10 000 clips (6000 train / 2000 valid / 2000 test), ~33 GB, <code class="docutils literal notranslate"><span class="pre">float16</span></code>.
+<p>10 000 clips (6000 train / 2000 valid / 2000 test), <code class="docutils literal notranslate"><span class="pre">float16</span></code>, in both files.
 Row-indexed and feature-major: <code class="docutils literal notranslate"><span class="pre">__getitem__(i)</span></code> reads exactly one chunk per
 feature. Every sequence feature carries a <code class="docutils literal notranslate"><span class="pre">mask</span></code> (<code class="docutils literal notranslate"><span class="pre">True</span></code> = the protagonist was
 detected / a real token) and a <code class="docutils literal notranslate"><span class="pre">length</span></code>.</p>
@@ -371,9 +401,17 @@ detected / a real token) and a <code class="docutils literal notranslate"><span 
 <td><p>mmBERT tokens, ground-truth</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">(10000,</span> <span class="pre">128,</span> <span class="pre">768)</span></code></p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">egemaps</span></code> (<code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code> only)</p></td>
+<td><p>acoustic</p></td>
+<td><p>openSMILE eGeMAPSv02 LLDs, 25-d &#64; 100 Hz, z-scored with train-split statistics</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(10000,</span> <span class="pre">1500,</span> <span class="pre">25)</span></code></p></td>
+</tr>
 </tbody>
 </table>
 </div>
+<p>The eGeMAPS z-score statistics (<code class="docutils literal notranslate"><span class="pre">egemaps_zscore.json</span></code>) are published with the
+model weights in <a class="reference external" href="https://huggingface.co/fodorad/personalitylinmult-fi-models"><code class="docutils literal notranslate"><span class="pre">fodorad/personalitylinmult-fi-models</span></code></a>,
+so inference on new audio normalises exactly as training did.</p>
 <p>Visual features (<code class="docutils literal notranslate"><span class="pre">emotieffnet</span></code>, <code class="docutils literal notranslate"><span class="pre">farl</span></code>) track the <strong>protagonist’s</strong> face; the
 mask marks frames where the protagonist was detected. <code class="docutils literal notranslate"><span class="pre">dinov2</span></code> is dense (full
 frame). Text is <strong>token-level</strong> <code class="docutils literal notranslate"><span class="pre">(T,</span> <span class="pre">768)</span></code> (not pooled) for both XLM-RoBERTa and
@@ -386,11 +424,13 @@ mmBERT — the representation a cross-modal sequence model attends over — padd
 </section>
 <section id="provenance-and-reproducibility">
 <h2>Provenance and reproducibility<a class="headerlink" href="#provenance-and-reproducibility" title="Link to this heading">¶</a></h2>
-<p>The file’s HDF5 root attributes embed the <strong>builder config verbatim</strong>, the
+<p>Each file’s HDF5 root attributes embed the <strong>builder config verbatim</strong>, the
 <strong>git commit SHA</strong> of the code that produced it (with a <code class="docutils literal notranslate"><span class="pre">-dirty</span></code> suffix if built
 from an uncommitted tree), and the source label CSV’s SHA-256 — so any copy
 traces back to the exact recipe. To rebuild from scratch and verify:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>pipeline-fi<span class="w">   </span><span class="c1"># decode → extract features → build fi.h5 (requires raw FI)</span>
+<span class="c1"># fi_audio-only.h5: eGeMAPS LLDs → train-split z-score → build (reuses the extracted WavLM)</span>
+make<span class="w"> </span>acoustic-egemaps-fi<span class="w"> </span>normalize-egemaps-fi<span class="w"> </span>hdf5-fi-egemaps
 </pre></div>
 </div>
 </section>
@@ -470,8 +510,11 @@ A Comparison of Transformer-based Architectures.</em>
         <div class="toc-tree-container">
           <div class="toc-tree">
             <ul>
-<li><a class="reference internal" href="#">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>)</a><ul>
-<li><a class="reference internal" href="#what-this-is-for">What this is for</a></li>
+<li><a class="reference internal" href="#">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>, <code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code>)</a><ul>
+<li><a class="reference internal" href="#what-this-is-for">What this is for</a><ul>
+<li><a class="reference internal" href="#which-file-holds-which-data">Which file holds which data</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#contents">Contents</a></li>
 <li><a class="reference internal" href="#provenance-and-reproducibility">Provenance and reproducibility</a></li>
 <li><a class="reference internal" href="#citation">Citation</a></li>

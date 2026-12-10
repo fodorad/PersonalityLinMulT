@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="PersonalityLinMulT — First Impressions V2 extracted features (fi.h5)" href="dataset.html">
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="PersonalityLinMulT — First Impressions V2 extracted features (fi.h5, fi_audio-only.h5)" href="dataset.html">
         <link rel="canonical" href="https://fodorad.github.io/PersonalityLinMulT/index.html">
         <link rel="prefetch" href="_static/logo.svg" as="image">
 
@@ -198,7 +198,7 @@
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
   <p class="caption" role="heading"><span class="caption-text">Dataset</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="dataset.html">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataset.html">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>, <code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code>)</a></li>
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Deployment</span></p>
 <ul>
@@ -379,8 +379,9 @@ make<span class="w"> </span>hdf5-fi<span class="w">          </span><span class=
 the label CSV’s hash, so a built file is always traceable to what produced
 it. The raw video tree and intermediate feature directories are never
 redistributed; only the compact HDF5 is, published to a public Hugging Face
-dataset repo (see <a class="reference internal" href="dataset.html"><span class="doc">PersonalityLinMulT — First Impressions V2 extracted features (fi.h5)</span></a>):</p>
+dataset repo (see <a class="reference internal" href="dataset.html"><span class="doc">PersonalityLinMulT — First Impressions V2 extracted features (fi.h5, fi_audio-only.h5)</span></a>):</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>pull-fi-h5<span class="w">   </span><span class="c1"># fast path: download the built fi.h5, train immediately</span>
+make<span class="w"> </span>pull-fi-audio-only-h5<span class="w">  </span><span class="c1"># + fi_audio-only.h5 (WavLM + eGeMAPS), for the eGeMAPS models</span>
 make<span class="w"> </span>pipeline-fi<span class="w">  </span><span class="c1"># full path: rebuild fi.h5 from raw FI, for verification</span>
 </pre></div>
 </div>
@@ -632,7 +633,7 @@ actually succeed.</p>
 <div class="toctree-wrapper compound">
 <p class="caption" role="heading"><span class="caption-text">Dataset</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference internal" href="dataset.html">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataset.html">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>, <code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code>)</a></li>
 </ul>
 </div>
 <div class="toctree-wrapper compound">
@@ -743,7 +744,7 @@ to state-of-the-art models on 2 tasks, using 7 public benchmark databases.</p>
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>)</div>
+                <div class="title">PersonalityLinMulT — First Impressions V2 extracted features (<code class="docutils literal notranslate"><span class="pre">fi.h5</span></code>, <code class="docutils literal notranslate"><span class="pre">fi_audio-only.h5</span></code>)</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
