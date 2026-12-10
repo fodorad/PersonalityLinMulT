@@ -2,7 +2,7 @@
 license: other
 license_name: chalearn-fi-derived
 license_link: https://chalearnlap.cvc.uab.cat/dataset/24/description/
-pretty_name: PersonalityLinMulT — FI Extracted Features (fi.h5)
+pretty_name: PersonalityLinMulT — FI Extracted Features (fi.h5, fi_audio-only.h5)
 tags:
 - personality
 - big-five

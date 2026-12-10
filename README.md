@@ -146,10 +146,14 @@ compact HDF5 is.
 ```
 make pull-fi-h5   # fast path: download the built fi.h5 from Hugging Face,
                   #   then train immediately -- no feature extraction
+make pull-fi-audio-only-h5  # + fi_audio-only.h5 (WavLM + eGeMAPS), for the eGeMAPS models
 make pipeline-fi  # full path: rebuild fi.h5 from raw FI (hours), for verification
 ```
 
-The features in `fi.h5` are **derived** (embeddings), not the ChaLearn First
+Which feature lives in which file (`fi.h5`: the seven features of the multimodal and
+WavLM models; `fi_audio-only.h5`: WavLM + eGeMAPS for the eGeMAPS models) is listed on the
+[dataset docs page](https://fodorad.github.io/PersonalityLinMulT/dataset.html).
+The features in both files are **derived** (embeddings), not the ChaLearn First
 Impressions videos, so the artifact is published to a public Hugging Face
 dataset repo ([`fodorad/personalitylinmult-fi`](https://huggingface.co/datasets/fodorad/personalitylinmult-fi),
 documented on the [dataset docs page](https://fodorad.github.io/PersonalityLinMulT/dataset.html)).

@@ -90,7 +90,7 @@ class TestDataConfigs(unittest.TestCase):
         self.assertEqual([f.name for f in egemaps.features], ["egemaps"])
         self.assertEqual([f.name for f in fusion.features], ["wavlm", "egemaps"])
         self.assertEqual(egemaps.h5_path, fusion.h5_path)
-        self.assertEqual(Path(egemaps.h5_path).name, "exp_egemaps.h5")
+        self.assertEqual(Path(egemaps.h5_path).name, "fi_audio-only.h5")
 
 
 if __name__ == "__main__":
