@@ -189,6 +189,50 @@ _CLIP_STD = [0.26862954, 0.26130258, 0.27577711]
 .farl._CLIP_STD``."""
 
 
+def _explain_torchcodec_error(exc: RuntimeError) -> RuntimeError | None:
+    """Turn torchcodec's missing-FFmpeg failure into an actionable error.
+
+    Args:
+        exc (RuntimeError): The error raised while decoding a video.
+
+    Returns:
+        RuntimeError | None: A message naming the shared-FFmpeg requirement, or
+        ``None`` if ``exc`` is some other failure.
+    """
+    if "libtorchcodec" not in str(exc):
+        return None
+    return RuntimeError(
+        "torchcodec could not load FFmpeg's libraries. On Windows install a *shared* "
+        "FFmpeg build (e.g. `choco install ffmpeg-shared`, or gyan.dev 'full-shared') "
+        "and put its bin directory on PATH; a static ffmpeg.exe is not enough. "
+        "See the README's Windows section."
+    )
+
+
+def _load_video(video_path: str):
+    """Decode a video with exordium (torchcodec), explaining the Windows FFmpeg pitfall.
+
+    Args:
+        video_path (str): Path to the video file.
+
+    Returns:
+        tuple: ``(frames, fps)`` as :func:`exordium.video.core.io.load_video` returns.
+
+    Raises:
+        RuntimeError: If torchcodec cannot load its FFmpeg libraries; the message
+            says which FFmpeg build is needed.
+    """
+    from exordium.video.core.io import load_video
+
+    try:
+        return load_video(video_path)
+    except RuntimeError as exc:
+        hint = _explain_torchcodec_error(exc)
+        if hint is None:
+            raise
+        raise hint from exc
+
+
 def _preprocess_frame_224(
     frame,
     mean: list[float],
@@ -708,10 +752,9 @@ class PersonalityModelONNX:
             np.ndarray: ``(T, 768)`` float32 features, one per frame.
         """
         import numpy as np
-        from exordium.video.core.io import load_video
 
         session = self._extractor_session("dinov2", revision=revision)
-        frames, _actual_fps = load_video(video_path)  # (T, 3, H, W) uint8
+        frames, _actual_fps = _load_video(video_path)  # (T, 3, H, W) uint8
 
         outputs = []
         for frame in frames:
@@ -749,14 +792,13 @@ class PersonalityModelONNX:
             frame is genuinely excluded from attention, not just zeroed.
         """
         from exordium.video.core.detection import FaceClusterTracker
-        from exordium.video.core.io import load_video
         from exordium.video.deep.adaface import AdaFaceWrapper
         from exordium.video.face.detector.yolo11 import YoloFace11Detector
 
         detector = YoloFace11Detector(device_id=-1)
         vdets = detector.detect_video(video_path)
 
-        frames, _actual_fps = load_video(video_path)  # (T, 3, H, W) uint8
+        frames, _actual_fps = _load_video(video_path)  # (T, 3, H, W) uint8
         num_frames = max(len(frames), 1)
 
         encoder = AdaFaceWrapper(device_id=-1)

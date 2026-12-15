@@ -90,6 +90,14 @@ class TestInvocations(ServeTestCase):
         self.assertEqual(response.status_code, 422)
 
 
+class TestUploadOnDisk(unittest.TestCase):
+    def test_the_file_is_closed_readable_and_removed_afterwards(self):
+        with serve._upload_on_disk(b"abc", ".mp4") as path:
+            self.assertTrue(path.endswith(".mp4"))
+            self.assertEqual(Path(path).read_bytes(), b"abc")
+        self.assertFalse(Path(path).exists())
+
+
 class TestUploadSizeLimit(ServeTestCase):
     def setUp(self):
         super().setUp()

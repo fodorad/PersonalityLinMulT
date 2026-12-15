@@ -47,6 +47,12 @@ Raw audio/video in, Big Five scores out, for any model id of the
 pip install personalitylinmult[onnx]
 ```
 
+**Windows:** the audio models need only `ffmpeg` on `PATH`. `avt_best-ccc` (video)
+also needs a *shared* FFmpeg build, because torchcodec loads FFmpeg's DLLs; a
+static `ffmpeg.exe` fails with "Could not load libtorchcodec". Install one with
+`choco install ffmpeg-shared` (or the gyan.dev "full-shared" build) and put its
+`bin` directory on `PATH`. CI runs the tests on Windows with this build.
+
 ```python
 from personalitylinmult import PersonalityModelONNX
 
