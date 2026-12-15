@@ -77,8 +77,9 @@ from __future__ import annotations
 import logging
 import os
 import tempfile
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 from fastapi import FastAPI, Form, HTTPException, UploadFile
@@ -86,6 +87,9 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from personalitylinmult.onnx import PersonalityModelONNX
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 logger = logging.getLogger(__name__)
 """Module-level logger."""
@@ -126,6 +130,26 @@ async def _read_upload_within_limit(file: UploadFile) -> bytes:
             )
         chunks.append(chunk)
     return b"".join(chunks)
+
+
+@contextmanager
+def _upload_on_disk(content: bytes, suffix: str) -> Iterator[str]:
+    """Write an upload to a temporary file that ffmpeg can reopen, then delete it.
+
+    A ``NamedTemporaryFile`` kept open cannot be reopened by another process on
+    Windows, so the directory is what is temporary and the file is closed.
+
+    Args:
+        content (bytes): The uploaded bytes.
+        suffix (str): File extension, so ffmpeg can pick the demuxer.
+
+    Yields:
+        str: Path of the closed file.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / f"upload{suffix}"
+        path.write_bytes(content)
+        yield str(path)
 
 
 def _load() -> PersonalityModelONNX:
@@ -273,11 +297,9 @@ async def predict_audio(file: UploadFile) -> dict[str, float]:
     model = _load()
     content = await _read_upload_within_limit(file)
     suffix = Path(file.filename or "clip").suffix or ".bin"
-    with tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
-        tmp.write(content)
-        tmp.flush()
+    with _upload_on_disk(content, suffix) as path:
         try:
-            return model.predict_from_audio(tmp.name)
+            return model.predict_from_audio(path)
         except Exception as exc:  # noqa: BLE001 -- logged, not leaked (see module docstring)
             logger.exception(f"predict_audio failed for {file.filename!r}")
             raise HTTPException(
@@ -314,11 +336,9 @@ async def predict_media(
     model = _load()
     content = await _read_upload_within_limit(file)
     suffix = Path(file.filename or "clip").suffix or ".mp4"
-    with tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
-        tmp.write(content)
-        tmp.flush()
+    with _upload_on_disk(content, suffix) as path:
         try:
-            return model.predict_from_media(tmp.name, transcript=transcript)
+            return model.predict_from_media(path, transcript=transcript)
         except Exception as exc:  # noqa: BLE001 -- logged, not leaked (see module docstring)
             logger.exception(f"predict_media failed for {file.filename!r}")
             raise HTTPException(

@@ -15,6 +15,10 @@ jobs:
       matrix:
         python-version: ["3.12", "3.13"]
         os: [ubuntu-latest, macos-latest]
+        include:
+          # Windows is tested once (3.13): the slow runner adds cost per Python version.
+          - os: windows-latest
+            python-version: "3.13"
 
     steps:
     - uses: actions/checkout@v7
@@ -41,6 +45,11 @@ jobs:
     - name: Install ffmpeg (macOS)
       if: runner.os == 'macOS'
       run: brew install ffmpeg
+
+    # torchcodec (video decoding) needs a *shared* FFmpeg build on Windows.
+    - name: Install ffmpeg (Windows)
+      if: runner.os == 'Windows'
+      run: choco install ffmpeg-shared -y --no-progress
 
     - name: Install dependencies
       run: uv sync --extra dev --extra docs --extra onnx --extra serve --extra train --extra demo

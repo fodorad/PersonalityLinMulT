@@ -23,14 +23,16 @@ from __future__ import annotations
 
 import logging
 import subprocess
-import tempfile
 import wave
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 import numpy as np
 
+from personalitylinmult.inference.audio_features import new_temp_wav
+
 if TYPE_CHECKING:
+    from pathlib import Path
+
     import onnxruntime as ort
 
 logger = logging.getLogger(__name__)
@@ -61,7 +63,7 @@ def _decode_to_wav_16k_mono(input_path: str | Path) -> tuple[Path, bool]:
         AudioDecodeError: If ffmpeg is missing, times out, or the input has
             no audio stream.
     """
-    wav_path = Path(tempfile.mkstemp(suffix=".wav")[1])
+    wav_path = new_temp_wav()
     cmd = [
         "ffmpeg",
         "-y",

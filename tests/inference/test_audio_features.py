@@ -7,6 +7,7 @@ that breaks the feature names the predictor expects fails fast.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -19,9 +20,29 @@ from personalitylinmult.inference.audio_features import (
     AUDIO_SAMPLE_RATE,
     AudioExtractionError,
     ensure_audio,
+    new_temp_wav,
 )
 
 HAS_FFMPEG = shutil.which("ffmpeg") is not None
+
+
+class TestNewTempWav(unittest.TestCase):
+    def test_returns_an_empty_wav_that_can_be_deleted(self):
+        path = new_temp_wav()
+        self.assertTrue(path.is_file())
+        self.assertEqual(path.suffix, ".wav")
+        self.assertEqual(path.stat().st_size, 0)
+        path.unlink()
+        self.assertFalse(path.exists())
+
+    @unittest.skipUnless(Path("/dev/fd").is_dir(), "needs /dev/fd to count descriptors")
+    def test_does_not_leave_a_file_descriptor_open(self):
+        # An open handle is what makes unlink/ffmpeg fail with WinError 32 on Windows.
+        before = len(os.listdir("/dev/fd"))
+        path = new_temp_wav()
+        after = len(os.listdir("/dev/fd"))
+        path.unlink()
+        self.assertEqual(after, before)
 
 
 class TestAudioFeaturesContract(unittest.TestCase):

@@ -14,6 +14,7 @@ environment that only exercises the predictor).
 from __future__ import annotations
 
 import logging
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -38,6 +39,20 @@ AUDIO_SAMPLE_RATE = 44100
 
 class AudioExtractionError(Exception):
     """Raised when audio cannot be decoded from an input file."""
+
+
+def new_temp_wav() -> Path:
+    """Create an empty temporary ``.wav`` file and return its path, handle closed.
+
+    ``tempfile.mkstemp`` leaves an open descriptor; on Windows that blocks both
+    ffmpeg writing the file and the caller deleting it (``WinError 32``).
+
+    Returns:
+        Path: The empty file; the caller deletes it.
+    """
+    fd, name = tempfile.mkstemp(suffix=".wav")
+    os.close(fd)
+    return Path(name)
 
 
 def ensure_audio(input_path: str | Path) -> tuple[Path, bool]:
@@ -69,7 +84,7 @@ def ensure_audio(input_path: str | Path) -> tuple[Path, bool]:
     if input_path.suffix.lower() in AUDIO_SUFFIXES:
         return input_path, False
 
-    wav_path = Path(tempfile.mkstemp(suffix=".wav")[1])
+    wav_path = new_temp_wav()
     cmd = [
         "ffmpeg",
         "-y",

@@ -14,13 +14,16 @@ from __future__ import annotations
 
 import logging
 import subprocess
-import tempfile
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from personalitylinmult.data.egemaps import EgemapsStats, apply_zscore
-from personalitylinmult.inference.audio_features import AUDIO_SAMPLE_RATE, AudioExtractionError
+from personalitylinmult.inference.audio_features import (
+    AUDIO_SAMPLE_RATE,
+    AudioExtractionError,
+    new_temp_wav,
+)
 
 if TYPE_CHECKING:
     import numpy as np
@@ -58,7 +61,7 @@ def _decode_to_wav_44k_mono(input_path: str | Path) -> Path:
     Raises:
         AudioExtractionError: If ffmpeg is missing, times out, or finds no audio.
     """
-    wav_path = Path(tempfile.mkstemp(suffix=".wav")[1])
+    wav_path = new_temp_wav()
     cmd = [
         "ffmpeg",
         "-y",
