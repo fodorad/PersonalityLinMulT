@@ -189,6 +189,26 @@ _CLIP_STD = [0.26862954, 0.26130258, 0.27577711]
 .farl._CLIP_STD``."""
 
 
+def _explain_torchcodec_error(exc: RuntimeError) -> RuntimeError | None:
+    """Turn torchcodec's missing-FFmpeg failure into an actionable error.
+
+    Args:
+        exc (RuntimeError): The error raised while decoding a video.
+
+    Returns:
+        RuntimeError | None: A message naming the shared-FFmpeg requirement, or
+        ``None`` if ``exc`` is some other failure.
+    """
+    if "libtorchcodec" not in str(exc):
+        return None
+    return RuntimeError(
+        "torchcodec could not load FFmpeg's libraries. On Windows install a *shared* "
+        "FFmpeg build (e.g. `choco install ffmpeg-shared`, or gyan.dev 'full-shared') "
+        "and put its bin directory on PATH; a static ffmpeg.exe is not enough. "
+        "See the README's Windows section."
+    )
+
+
 def _load_video(video_path: str):
     """Decode a video with exordium (torchcodec), explaining the Windows FFmpeg pitfall.
 
@@ -207,14 +227,10 @@ def _load_video(video_path: str):
     try:
         return load_video(video_path)
     except RuntimeError as exc:
-        if "libtorchcodec" not in str(exc):
+        hint = _explain_torchcodec_error(exc)
+        if hint is None:
             raise
-        raise RuntimeError(
-            "torchcodec could not load FFmpeg's libraries. On Windows install a *shared* "
-            "FFmpeg build (e.g. `choco install ffmpeg-shared`, or gyan.dev 'full-shared') "
-            "and put its bin directory on PATH; a static ffmpeg.exe is not enough. "
-            "See the README's Windows section."
-        ) from exc
+        raise hint from exc
 
 
 def _preprocess_frame_224(
