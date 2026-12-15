@@ -330,16 +330,19 @@ environment that only exercises the predictor).</p>
 <div class="table-wrapper autosummary longtable docutils container">
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#personalitylinmult.inference.audio_features.ensure_audio" title="personalitylinmult.inference.audio_features.ensure_audio"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ensure_audio</span></code></a>(→ tuple[pathlib.Path, bool])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#personalitylinmult.inference.audio_features.new_temp_wav" title="personalitylinmult.inference.audio_features.new_temp_wav"><code class="xref py py-obj docutils literal notranslate"><span class="pre">new_temp_wav</span></code></a>(→ pathlib.Path)</p></td>
+<td><p>Create an empty temporary <code class="docutils literal notranslate"><span class="pre">.wav</span></code> file and return its path, handle closed.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#personalitylinmult.inference.audio_features.ensure_audio" title="personalitylinmult.inference.audio_features.ensure_audio"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ensure_audio</span></code></a>(→ tuple[pathlib.Path, bool])</p></td>
 <td><p>Return a WAV path for the input, extracting audio from video if needed.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#personalitylinmult.inference.audio_features.extract_wavlm" title="personalitylinmult.inference.audio_features.extract_wavlm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract_wavlm</span></code></a>(→ numpy.ndarray)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#personalitylinmult.inference.audio_features.extract_wavlm" title="personalitylinmult.inference.audio_features.extract_wavlm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract_wavlm</span></code></a>(→ numpy.ndarray)</p></td>
 <td><p>Extract the WavLM layer-9 feature sequence for one clip.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#personalitylinmult.inference.audio_features.extract_emotion2vec" title="personalitylinmult.inference.audio_features.extract_emotion2vec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract_emotion2vec</span></code></a>(→ numpy.ndarray)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#personalitylinmult.inference.audio_features.extract_emotion2vec" title="personalitylinmult.inference.audio_features.extract_emotion2vec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract_emotion2vec</span></code></a>(→ numpy.ndarray)</p></td>
 <td><p>Extract the emotion2vec+ feature sequence for one clip.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#personalitylinmult.inference.audio_features.extract_audio_features" title="personalitylinmult.inference.audio_features.extract_audio_features"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract_audio_features</span></code></a>(→ dict[str, numpy.ndarray])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#personalitylinmult.inference.audio_features.extract_audio_features" title="personalitylinmult.inference.audio_features.extract_audio_features"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extract_audio_features</span></code></a>(→ dict[str, numpy.ndarray])</p></td>
 <td><p>Extract both acoustic features for the audio (A) model.</p></td>
 </tr>
 </tbody>
@@ -378,6 +381,22 @@ environment that only exercises the predictor).</p>
 <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">Exception</span></code></p>
 <p>Raised when audio cannot be decoded from an input file.</p>
 <p>Initialize self.  See help(type(self)) for accurate signature.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="personalitylinmult.inference.audio_features.new_temp_wav">
+<span class="sig-prename descclassname"><span class="pre">personalitylinmult.inference.audio_features.</span></span><span class="sig-name descname"><span class="pre">new_temp_wav</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">pathlib.Path</span></span></span><a class="reference internal" href="../../../../_modules/personalitylinmult/inference/audio_features.html#new_temp_wav"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#personalitylinmult.inference.audio_features.new_temp_wav" title="Link to this definition">¶</a></dt>
+<dd><p>Create an empty temporary <code class="docutils literal notranslate"><span class="pre">.wav</span></code> file and return its path, handle closed.</p>
+<p><code class="docutils literal notranslate"><span class="pre">tempfile.mkstemp</span></code> leaves an open descriptor; on Windows that blocks both
+ffmpeg writing the file and the caller deleting it (<code class="docutils literal notranslate"><span class="pre">WinError</span> <span class="pre">32</span></code>).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The empty file; the caller deletes it.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>Path</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -539,6 +558,7 @@ the exact input the <code class="docutils literal notranslate"><span class="pre"
 <li><a class="reference internal" href="#personalitylinmult.inference.audio_features.AUDIO_SUFFIXES"><code class="docutils literal notranslate"><span class="pre">AUDIO_SUFFIXES</span></code></a></li>
 <li><a class="reference internal" href="#personalitylinmult.inference.audio_features.AUDIO_SAMPLE_RATE"><code class="docutils literal notranslate"><span class="pre">AUDIO_SAMPLE_RATE</span></code></a></li>
 <li><a class="reference internal" href="#personalitylinmult.inference.audio_features.AudioExtractionError"><code class="docutils literal notranslate"><span class="pre">AudioExtractionError</span></code></a></li>
+<li><a class="reference internal" href="#personalitylinmult.inference.audio_features.new_temp_wav"><code class="docutils literal notranslate"><span class="pre">new_temp_wav()</span></code></a></li>
 <li><a class="reference internal" href="#personalitylinmult.inference.audio_features.ensure_audio"><code class="docutils literal notranslate"><span class="pre">ensure_audio()</span></code></a></li>
 <li><a class="reference internal" href="#personalitylinmult.inference.audio_features.extract_wavlm"><code class="docutils literal notranslate"><span class="pre">extract_wavlm()</span></code></a></li>
 <li><a class="reference internal" href="#personalitylinmult.inference.audio_features.extract_emotion2vec"><code class="docutils literal notranslate"><span class="pre">extract_emotion2vec()</span></code></a></li>

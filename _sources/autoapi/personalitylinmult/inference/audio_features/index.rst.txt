@@ -43,6 +43,7 @@ Functions
 
 .. autoapisummary::
 
+   personalitylinmult.inference.audio_features.new_temp_wav
    personalitylinmult.inference.audio_features.ensure_audio
    personalitylinmult.inference.audio_features.extract_wavlm
    personalitylinmult.inference.audio_features.extract_emotion2vec
@@ -80,6 +81,17 @@ Module Contents
    Raised when audio cannot be decoded from an input file.
 
    Initialize self.  See help(type(self)) for accurate signature.
+
+
+.. py:function:: new_temp_wav() -> pathlib.Path
+
+   Create an empty temporary ``.wav`` file and return its path, handle closed.
+
+   ``tempfile.mkstemp`` leaves an open descriptor; on Windows that blocks both
+   ffmpeg writing the file and the caller deleting it (``WinError 32``).
+
+   :returns: The empty file; the caller deletes it.
+   :rtype: Path
 
 
 .. py:function:: ensure_audio(input_path: str | pathlib.Path) -> tuple[pathlib.Path, bool]

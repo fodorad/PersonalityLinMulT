@@ -291,6 +291,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -317,6 +318,23 @@
 <a class="viewcode-back" href="../../../autoapi/personalitylinmult/inference/audio_features/index.html#personalitylinmult.inference.audio_features.AudioExtractionError">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">AudioExtractionError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Raised when audio cannot be decoded from an input file.&quot;&quot;&quot;</span></div>
+
+
+
+<div class="viewcode-block" id="new_temp_wav">
+<a class="viewcode-back" href="../../../autoapi/personalitylinmult/inference/audio_features/index.html#personalitylinmult.inference.audio_features.new_temp_wav">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">new_temp_wav</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create an empty temporary ``.wav`` file and return its path, handle closed.</span>
+
+<span class="sd">    ``tempfile.mkstemp`` leaves an open descriptor; on Windows that blocks both</span>
+<span class="sd">    ffmpeg writing the file and the caller deleting it (``WinError 32``).</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Path: The empty file; the caller deletes it.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">fd</span><span class="p">,</span> <span class="n">name</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">mkstemp</span><span class="p">(</span><span class="n">suffix</span><span class="o">=</span><span class="s2">&quot;.wav&quot;</span><span class="p">)</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Path</span><span class="p">(</span><span class="n">name</span><span class="p">)</span></div>
 
 
 
@@ -351,7 +369,7 @@
     <span class="k">if</span> <span class="n">input_path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">AUDIO_SUFFIXES</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">input_path</span><span class="p">,</span> <span class="kc">False</span>
 
-    <span class="n">wav_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkstemp</span><span class="p">(</span><span class="n">suffix</span><span class="o">=</span><span class="s2">&quot;.wav&quot;</span><span class="p">)[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">wav_path</span> <span class="o">=</span> <span class="n">new_temp_wav</span><span class="p">()</span>
     <span class="n">cmd</span> <span class="o">=</span> <span class="p">[</span>
         <span class="s2">&quot;ffmpeg&quot;</span><span class="p">,</span>
         <span class="s2">&quot;-y&quot;</span><span class="p">,</span>

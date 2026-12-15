@@ -466,6 +466,50 @@
 <span class="sd">.farl._CLIP_STD``.&quot;&quot;&quot;</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_explain_torchcodec_error</span><span class="p">(</span><span class="n">exc</span><span class="p">:</span> <span class="ne">RuntimeError</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="ne">RuntimeError</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Turn torchcodec&#39;s missing-FFmpeg failure into an actionable error.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        exc (RuntimeError): The error raised while decoding a video.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        RuntimeError | None: A message naming the shared-FFmpeg requirement, or</span>
+<span class="sd">        ``None`` if ``exc`` is some other failure.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="k">if</span> <span class="s2">&quot;libtorchcodec&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+        <span class="s2">&quot;torchcodec could not load FFmpeg&#39;s libraries. On Windows install a *shared* &quot;</span>
+        <span class="s2">&quot;FFmpeg build (e.g. `choco install ffmpeg-shared`, or gyan.dev &#39;full-shared&#39;) &quot;</span>
+        <span class="s2">&quot;and put its bin directory on PATH; a static ffmpeg.exe is not enough. &quot;</span>
+        <span class="s2">&quot;See the README&#39;s Windows section.&quot;</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_load_video</span><span class="p">(</span><span class="n">video_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Decode a video with exordium (torchcodec), explaining the Windows FFmpeg pitfall.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        video_path (str): Path to the video file.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        tuple: ``(frames, fps)`` as :func:`exordium.video.core.io.load_video` returns.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        RuntimeError: If torchcodec cannot load its FFmpeg libraries; the message</span>
+<span class="sd">            says which FFmpeg build is needed.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">exordium.video.core.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_video</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">load_video</span><span class="p">(</span><span class="n">video_path</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">RuntimeError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="n">hint</span> <span class="o">=</span> <span class="n">_explain_torchcodec_error</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">hint</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span>
+        <span class="k">raise</span> <span class="n">hint</span> <span class="kn">from</span><span class="w"> </span><span class="nn">exc</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_preprocess_frame_224</span><span class="p">(</span>
     <span class="n">frame</span><span class="p">,</span>
     <span class="n">mean</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
@@ -1002,10 +1046,9 @@
 <span class="sd">            np.ndarray: ``(T, 768)`` float32 features, one per frame.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">exordium.video.core.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_video</span>
 
         <span class="n">session</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_extractor_session</span><span class="p">(</span><span class="s2">&quot;dinov2&quot;</span><span class="p">,</span> <span class="n">revision</span><span class="o">=</span><span class="n">revision</span><span class="p">)</span>
-        <span class="n">frames</span><span class="p">,</span> <span class="n">_actual_fps</span> <span class="o">=</span> <span class="n">load_video</span><span class="p">(</span><span class="n">video_path</span><span class="p">)</span>  <span class="c1"># (T, 3, H, W) uint8</span>
+        <span class="n">frames</span><span class="p">,</span> <span class="n">_actual_fps</span> <span class="o">=</span> <span class="n">_load_video</span><span class="p">(</span><span class="n">video_path</span><span class="p">)</span>  <span class="c1"># (T, 3, H, W) uint8</span>
 
         <span class="n">outputs</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">frame</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">:</span>
@@ -1043,14 +1086,13 @@
 <span class="sd">            frame is genuinely excluded from attention, not just zeroed.</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">exordium.video.core.detection</span><span class="w"> </span><span class="kn">import</span> <span class="n">FaceClusterTracker</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">exordium.video.core.io</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_video</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">exordium.video.deep.adaface</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdaFaceWrapper</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">exordium.video.face.detector.yolo11</span><span class="w"> </span><span class="kn">import</span> <span class="n">YoloFace11Detector</span>
 
         <span class="n">detector</span> <span class="o">=</span> <span class="n">YoloFace11Detector</span><span class="p">(</span><span class="n">device_id</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
         <span class="n">vdets</span> <span class="o">=</span> <span class="n">detector</span><span class="o">.</span><span class="n">detect_video</span><span class="p">(</span><span class="n">video_path</span><span class="p">)</span>
 
-        <span class="n">frames</span><span class="p">,</span> <span class="n">_actual_fps</span> <span class="o">=</span> <span class="n">load_video</span><span class="p">(</span><span class="n">video_path</span><span class="p">)</span>  <span class="c1"># (T, 3, H, W) uint8</span>
+        <span class="n">frames</span><span class="p">,</span> <span class="n">_actual_fps</span> <span class="o">=</span> <span class="n">_load_video</span><span class="p">(</span><span class="n">video_path</span><span class="p">)</span>  <span class="c1"># (T, 3, H, W) uint8</span>
         <span class="n">num_frames</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">frames</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
 
         <span class="n">encoder</span> <span class="o">=</span> <span class="n">AdaFaceWrapper</span><span class="p">(</span><span class="n">device_id</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
