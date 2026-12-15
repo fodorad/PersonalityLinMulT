@@ -39,7 +39,13 @@ class TestLoadVideo(unittest.TestCase):
                 capture_output=True,
                 check=True,
             )
-            frames, fps = _load_video(str(clip))
+            try:
+                frames, fps = _load_video(str(clip))
+            except RuntimeError as exc:
+                # e.g. the macOS CI runner: its Homebrew FFmpeg is not one torchcodec loads.
+                if "shared FFmpeg" in str(exc):
+                    self.skipTest("torchcodec cannot load FFmpeg on this machine")
+                raise
         self.assertEqual(tuple(frames.shape[1:]), (3, 48, 64))
         self.assertEqual(frames.shape[0], 10)
         self.assertAlmostEqual(float(fps), 10.0, places=1)
