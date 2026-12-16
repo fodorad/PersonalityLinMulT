@@ -178,6 +178,7 @@ def sweep(
         RUNS_DIR / str(entry.run) / "checkpoints" / entry.ckpt, map_location="cpu"
     ).eval()
     dataset = datamodule.test_dataset
+    assert dataset is not None, "setup('test') builds the test dataset"
     rates = {v.name: v.rate_hz for v in dataset.views if v.rate_hz is not None}
     untimed = [v.name for v in dataset.views if v.rate_hz is None]
 
@@ -266,7 +267,7 @@ def plot_overlay(
 
     fig, ax = plt.subplots(figsize=(8, 4.5))
     for color, (model_id, by_mode) in zip(
-        plt.get_cmap("tab10").colors, models.items(), strict=False
+        (f"C{i}" for i in range(10)), models.items(), strict=False
     ):
         for mode, style in (("head", "-"), ("center", "--")):
             seconds = sorted(by_mode[mode])
