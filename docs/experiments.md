@@ -97,3 +97,90 @@ layer-9 frame to the 25 z-scored eGeMAPS LLDs. eGeMAPS (100 Hz) is average-poole
 | `F1frequency_sma3nz` | 0.077 | 0.072 | 0.043 |
 | `logRelF0-H1-H2_sma3nz` | 0.076 | 0.074 | 0.041 |
 | `jitterLocal_sma3nz` | 0.056 | 0.054 | 0.025 |
+
+## Clip length: masking the input window
+
+FI clips are ~15 s. How much accuracy is left when a model only sees a shorter clip? Models are **not retrained**: the test split is scored once per window size N = 15 ... 1 s with the rest of the input masked (features zeroed, mask `False`).
+
+- **E1 `head`**: keep the first N s, mask the end.
+- **E2 `center`**: keep the middle N s, mask start and end.
+- Frame features keep `round(rate_hz * N)` frames. Text (AVT) is token-level with no timestamps, so it keeps the fraction N/15 of each clip's real tokens (head or middle): approximate.
+- Metrics: mean over the 5 traits of 1-MAE and CCC (per-trait values in `results/FI/bigfive/window_sweep.json`). Train-mean baseline 1-MAE = 0.8814.
+- N = 15 reproduces the pretrained-model tables (sanity check).
+
+Reproduce: `make window-report`.
+
+![CCC vs window](assets/window_sweep_ccc.png)
+![1-MAE vs window](assets/window_sweep_one_minus_mae.png)
+
+Per-model figures: `assets/window_sweep_<model>_{E1,E2}.png`.
+
+### wavlm_best-ccc
+
+| Window (s) | 1-MAE E1 | 1-MAE E2 | CCC E1 | CCC E2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 15 | 0.8918 | 0.8918 | 0.5604 | 0.5604 |
+| 14 | 0.8912 | 0.8909 | 0.5586 | 0.5555 |
+| 13 | 0.8905 | 0.8901 | 0.5579 | 0.5513 |
+| 12 | 0.8891 | 0.8888 | 0.5502 | 0.5468 |
+| 11 | 0.8872 | 0.8876 | 0.5443 | 0.5401 |
+| 10 | 0.8853 | 0.8857 | 0.5367 | 0.5320 |
+| 9 | 0.8829 | 0.8834 | 0.5303 | 0.5162 |
+| 8 | 0.8805 | 0.8806 | 0.5214 | 0.5020 |
+| 7 | 0.8771 | 0.8780 | 0.5117 | 0.4914 |
+| 6 | 0.8717 | 0.8741 | 0.4905 | 0.4704 |
+| 5 | 0.8640 | 0.8697 | 0.4704 | 0.4532 |
+| 4 | 0.8531 | 0.8632 | 0.4385 | 0.4364 |
+| 3 | 0.8380 | 0.8539 | 0.3975 | 0.4076 |
+| 2 | 0.8167 | 0.8418 | 0.3408 | 0.3742 |
+| 1 | 0.7735 | 0.8083 | 0.2398 | 0.2718 |
+
+### egemaps_ccc
+
+| Window (s) | 1-MAE E1 | 1-MAE E2 | CCC E1 | CCC E2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 15 | 0.8710 | 0.8710 | 0.4908 | 0.4908 |
+| 14 | 0.8704 | 0.8699 | 0.4886 | 0.4848 |
+| 13 | 0.8702 | 0.8692 | 0.4870 | 0.4817 |
+| 12 | 0.8691 | 0.8677 | 0.4793 | 0.4775 |
+| 11 | 0.8682 | 0.8661 | 0.4742 | 0.4700 |
+| 10 | 0.8683 | 0.8639 | 0.4733 | 0.4571 |
+| 9 | 0.8668 | 0.8613 | 0.4674 | 0.4373 |
+| 8 | 0.8641 | 0.8589 | 0.4623 | 0.4237 |
+| 7 | 0.8627 | 0.8575 | 0.4634 | 0.4155 |
+| 6 | 0.8612 | 0.8558 | 0.4589 | 0.4013 |
+| 5 | 0.8585 | 0.8531 | 0.4518 | 0.3826 |
+| 4 | 0.8539 | 0.8483 | 0.4314 | 0.3626 |
+| 3 | 0.8483 | 0.8391 | 0.4081 | 0.3228 |
+| 2 | 0.8368 | 0.8222 | 0.3416 | 0.2646 |
+| 1 | 0.7991 | 0.7898 | 0.2446 | 0.1749 |
+
+### avt_best-ccc
+
+| Window (s) | 1-MAE E1 | 1-MAE E2 | CCC E1 | CCC E2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 15 | 0.9074 | 0.9074 | 0.6901 | 0.6901 |
+| 14 | 0.9056 | 0.9062 | 0.6830 | 0.6861 |
+| 13 | 0.9031 | 0.9056 | 0.6745 | 0.6842 |
+| 12 | 0.8984 | 0.9050 | 0.6561 | 0.6838 |
+| 11 | 0.8918 | 0.9039 | 0.6319 | 0.6812 |
+| 10 | 0.8832 | 0.9023 | 0.6030 | 0.6768 |
+| 9 | 0.8725 | 0.9009 | 0.5737 | 0.6720 |
+| 8 | 0.8655 | 0.8988 | 0.5734 | 0.6645 |
+| 7 | 0.8351 | 0.8967 | 0.5305 | 0.6574 |
+| 6 | 0.8322 | 0.8941 | 0.5228 | 0.6486 |
+| 5 | 0.8267 | 0.8907 | 0.5124 | 0.6365 |
+| 4 | 0.8219 | 0.8881 | 0.5030 | 0.6321 |
+| 3 | 0.8144 | 0.8834 | 0.4835 | 0.6173 |
+| 2 | 0.8050 | 0.8734 | 0.4576 | 0.5894 |
+| 1 | 0.7721 | 0.8500 | 0.3969 | 0.5333 |
+
+### Findings
+
+- Accuracy falls smoothly, no cliff. 15 s to 8 s costs CCC 0.04 (wavlm, 0.560 to 0.521), 0.03 (egemaps, 0.491 to 0.462) and 0.03 (AVT center, 0.690 to 0.665).
+- Below ~5 s CCC drops fast; at 1 s it is ~0.24 (wavlm, egemaps) and 0.40 / 0.53 (AVT head / center).
+- 1-MAE hides the loss: wavlm falls under the train-mean baseline (0.8814) at <= 7 s, and egemaps is under it even at 15 s (0.871, an L1-style metric rewards shrinking to the mean). Read CCC.
+- AVT is the most robust, mainly with a centered window: CCC 0.66 at 7 s, 0.53 at 1 s, 1-MAE above the baseline down to 3 s. Head-only AVT loses much more (0.57 at 8 s); part of that is the crude token-fraction text cut (E1 has a step at 7-8 s).
+- Audio models (wavlm, egemaps): head and center are close for wavlm; egemaps is worse with a centered window (the head carries more for it).
+- **Recommendation:** >= 8 s keeps the loss small for every model (AVT: center-like input; head-only AVT already loses 0.12 CCC at 8 s). 5 s is a floor (CCC loss 0.04-0.09); below 3 s predictions are unreliable. Prefer `avt_best-ccc` for short clips.
+
