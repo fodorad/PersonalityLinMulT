@@ -105,13 +105,15 @@ FI clips are ~15 s. How much accuracy is left when a model only sees a shorter c
 - **E1 `head`**: keep the first N s, mask the end.
 - **E2 `center`**: keep the middle N s, mask start and end.
 - Frame features keep `round(rate_hz * N)` frames. Text (AVT) is token-level with no timestamps, so it keeps the fraction N/15 of each clip's real tokens (head or middle): approximate.
-- Metrics: mean over the 5 traits of 1-MAE and CCC (per-trait values in `results/FI/bigfive/window_sweep.json`). Train-mean baseline 1-MAE = 0.8814.
+- Metrics: mean over the 5 traits of 1-MAE, CCC, Pearson r and std ratio (prediction / target spread, ideal 1.0; per-trait values in `results/FI/bigfive/window_sweep.json`). Train-mean baseline 1-MAE = 0.8814.
 - N = 15 reproduces the pretrained-model tables (sanity check).
 
 Reproduce: `make window-report`.
 
 ![CCC vs window](assets/window_sweep_ccc.png)
 ![1-MAE vs window](assets/window_sweep_one_minus_mae.png)
+![Pearson r vs window](assets/window_sweep_pearson_r.png)
+![std ratio vs window](assets/window_sweep_std_ratio.png)
 
 Per-model figures: `assets/window_sweep_<model>_{E1,E2}.png`.
 
@@ -182,5 +184,6 @@ Per-model figures: `assets/window_sweep_<model>_{E1,E2}.png`.
 - 1-MAE hides the loss: wavlm falls under the train-mean baseline (0.8814) at <= 7 s, and egemaps is under it even at 15 s (0.871, an L1-style metric rewards shrinking to the mean). Read CCC.
 - AVT is the most robust, mainly with a centered window: CCC 0.66 at 7 s, 0.53 at 1 s, 1-MAE above the baseline down to 3 s. Head-only AVT loses much more (0.57 at 8 s); part of that is the crude token-fraction text cut (E1 has a step at 7-8 s).
 - Audio models (wavlm, egemaps): head and center are close for wavlm; egemaps is worse with a centered window (the head carries more for it).
+- Pearson r drops much less than CCC (AVT: 0.71 at 15 s, 0.62 at 1 s): ranking stays good, what breaks is scale and calibration. The std ratio shows it: it rises from ~1.0 at 15 s to ~1.6-1.8 at 1 s, so short clips make predictions too spread out, not collapsed (AVT head: step at 7-8 s from the token cut).
 - **Recommendation:** >= 8 s keeps the loss small for every model (AVT: center-like input; head-only AVT already loses 0.12 CCC at 8 s). 5 s is a floor (CCC loss 0.04-0.09); below 3 s predictions are unreliable. Prefer `avt_best-ccc` for short clips.
 

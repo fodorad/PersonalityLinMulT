@@ -157,7 +157,7 @@ class TestScoreBatches(unittest.TestCase):
             write_outputs({"m": res}, 0.88, out, figs)
             self.assertTrue((out / "window_sweep_m.md").exists())
             self.assertIn("m", json.loads((out / "window_sweep.json").read_text())["models"])
-            self.assertEqual(len(list(figs.glob("*.png"))), 4)
+            self.assertEqual(len(list(figs.glob("*.png"))), 6)
 
 
 if __name__ == "__main__":

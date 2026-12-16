@@ -36,6 +36,8 @@ from personalitylinmult.train.metrics import (
     clamp_predictions,
     concordance_correlation,
     one_minus_mae,
+    pearson_r,
+    std_ratio,
 )
 from personalitylinmult.train.tail_report import ENTRIES, H5_PATH, RUNS_DIR, TRAITS, Entry
 
@@ -57,7 +59,12 @@ DEFAULT_MODELS: tuple[str, ...] = ("wavlm_best-ccc", "egemaps_ccc", "avt_best-cc
 MODES: dict[str, str] = {"head": "E1", "center": "E2"}
 """Experiments: which part of the clip is kept, and its short name."""
 
-METRICS: dict[str, str] = {"one_minus_mae": "1 − MAE", "ccc": "CCC"}
+METRICS: dict[str, str] = {
+    "one_minus_mae": "1 − MAE",
+    "ccc": "CCC",
+    "pearson_r": "Pearson r",
+    "std_ratio": "std ratio (prediction / target spread)",
+}
 """Scored metrics and their axis labels."""
 
 
@@ -127,26 +134,26 @@ def mask_window(
 
 
 def score(preds: torch.Tensor, target: torch.Tensor) -> dict[str, Any]:
-    """Score one window: per-trait and mean 1-MAE and CCC.
+    """Score one window: per-trait and mean 1-MAE, CCC, Pearson r and std ratio.
 
     Args:
         preds (torch.Tensor): ``(N, T)`` predictions, clamped to ``[0, 1]`` here.
         target (torch.Tensor): ``(N, T)`` targets.
 
     Returns:
-        dict[str, Any]: ``one_minus_mae`` and ``ccc`` (means over traits) plus
-        ``per_trait`` ``{trait: {one_minus_mae, ccc}}``.
+        dict[str, Any]: the :data:`METRICS` keys (means over traits) plus
+        ``per_trait`` ``{trait: {metric: value}}``.
     """
     preds = clamp_predictions(preds)
-    mae = one_minus_mae(preds, target)
-    ccc = concordance_correlation(preds, target)
+    values = {
+        "one_minus_mae": one_minus_mae(preds, target),
+        "ccc": concordance_correlation(preds, target),
+        "pearson_r": pearson_r(preds, target),
+        "std_ratio": std_ratio(preds, target),
+    }
     return {
-        "one_minus_mae": float(mae.mean()),
-        "ccc": float(ccc.mean()),
-        "per_trait": {
-            t: {"one_minus_mae": float(m), "ccc": float(c)}
-            for t, m, c in zip(TRAITS, mae, ccc, strict=True)
-        },
+        **{k: float(v.mean()) for k, v in values.items()},
+        "per_trait": {t: {k: float(v[i]) for k, v in values.items()} for i, t in enumerate(TRAITS)},
     }
 
 
@@ -258,7 +265,8 @@ def plot_sweep(
 
     seconds = sorted(results)
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.4))
-    for ax, (key, label) in zip(axes, METRICS.items(), strict=True):
+    for ax, key in zip(axes, ("one_minus_mae", "ccc"), strict=True):
+        label = METRICS[key]
         ax.plot(seconds, [results[s][key] for s in seconds], "-*", markersize=11, color="#4c72b0")
         ax.set_xlabel("input window (s)")
         ax.set_ylabel(label)
@@ -309,6 +317,8 @@ def plot_overlay(
             )
     if metric == "one_minus_mae":
         ax.axhline(baseline_mae, color="gray", linestyle=":", linewidth=1, label="train-mean")
+    elif metric == "std_ratio":
+        ax.axhline(1.0, color="gray", linestyle=":", linewidth=1, label="ideal (1.0)")
     ax.set_xlabel("input window (s)")
     ax.set_ylabel(METRICS[metric])
     ax.set_xticks(range(1, 16))
