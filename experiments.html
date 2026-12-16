@@ -592,6 +592,353 @@ almost none of WavLM’s 768 dimensions. WavLM contains much of eGeMAPS and a lo
 </div>
 </section>
 </section>
+<section id="clip-length-masking-the-input-window">
+<h2>Clip length: masking the input window<a class="headerlink" href="#clip-length-masking-the-input-window" title="Link to this heading">¶</a></h2>
+<p>FI clips are ~15 s. How much accuracy is left when a model only sees a shorter clip? Models are <strong>not retrained</strong>: the test split is scored once per window size N = 15 … 1 s with the rest of the input masked (features zeroed, mask <code class="docutils literal notranslate"><span class="pre">False</span></code>).</p>
+<ul class="simple">
+<li><p><strong>E1 <code class="docutils literal notranslate"><span class="pre">head</span></code></strong>: keep the first N s, mask the end.</p></li>
+<li><p><strong>E2 <code class="docutils literal notranslate"><span class="pre">center</span></code></strong>: keep the middle N s, mask start and end.</p></li>
+<li><p>Frame features keep <code class="docutils literal notranslate"><span class="pre">round(rate_hz</span> <span class="pre">*</span> <span class="pre">N)</span></code> frames. Text (AVT) is token-level with no timestamps, so it keeps the fraction N/15 of each clip’s real tokens (head or middle): approximate.</p></li>
+<li><p>Metrics: mean over the 5 traits of 1-MAE and CCC (per-trait values in <code class="docutils literal notranslate"><span class="pre">results/FI/bigfive/window_sweep.json</span></code>). Train-mean baseline 1-MAE = 0.8814.</p></li>
+<li><p>N = 15 reproduces the pretrained-model tables (sanity check).</p></li>
+</ul>
+<p>Reproduce: <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">window-report</span></code>.</p>
+<p><img alt="CCC vs window" src="_images/window_sweep_ccc.png" />
+<img alt="1-MAE vs window" src="_images/window_sweep_one_minus_mae.png" /></p>
+<p>Per-model figures: <code class="docutils literal notranslate"><span class="pre">assets/window_sweep_&lt;model&gt;_{E1,E2}.png</span></code>.</p>
+<section id="wavlm-best-ccc">
+<h3>wavlm_best-ccc<a class="headerlink" href="#wavlm-best-ccc" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-right"><p>Window (s)</p></th>
+<th class="head text-right"><p>1-MAE E1</p></th>
+<th class="head text-right"><p>1-MAE E2</p></th>
+<th class="head text-right"><p>CCC E1</p></th>
+<th class="head text-right"><p>CCC E2</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-right"><p>15</p></td>
+<td class="text-right"><p>0.8918</p></td>
+<td class="text-right"><p>0.8918</p></td>
+<td class="text-right"><p>0.5604</p></td>
+<td class="text-right"><p>0.5604</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>14</p></td>
+<td class="text-right"><p>0.8912</p></td>
+<td class="text-right"><p>0.8909</p></td>
+<td class="text-right"><p>0.5586</p></td>
+<td class="text-right"><p>0.5555</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>13</p></td>
+<td class="text-right"><p>0.8905</p></td>
+<td class="text-right"><p>0.8901</p></td>
+<td class="text-right"><p>0.5579</p></td>
+<td class="text-right"><p>0.5513</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>12</p></td>
+<td class="text-right"><p>0.8891</p></td>
+<td class="text-right"><p>0.8888</p></td>
+<td class="text-right"><p>0.5502</p></td>
+<td class="text-right"><p>0.5468</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>11</p></td>
+<td class="text-right"><p>0.8872</p></td>
+<td class="text-right"><p>0.8876</p></td>
+<td class="text-right"><p>0.5443</p></td>
+<td class="text-right"><p>0.5401</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>10</p></td>
+<td class="text-right"><p>0.8853</p></td>
+<td class="text-right"><p>0.8857</p></td>
+<td class="text-right"><p>0.5367</p></td>
+<td class="text-right"><p>0.5320</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>9</p></td>
+<td class="text-right"><p>0.8829</p></td>
+<td class="text-right"><p>0.8834</p></td>
+<td class="text-right"><p>0.5303</p></td>
+<td class="text-right"><p>0.5162</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>8</p></td>
+<td class="text-right"><p>0.8805</p></td>
+<td class="text-right"><p>0.8806</p></td>
+<td class="text-right"><p>0.5214</p></td>
+<td class="text-right"><p>0.5020</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>7</p></td>
+<td class="text-right"><p>0.8771</p></td>
+<td class="text-right"><p>0.8780</p></td>
+<td class="text-right"><p>0.5117</p></td>
+<td class="text-right"><p>0.4914</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>6</p></td>
+<td class="text-right"><p>0.8717</p></td>
+<td class="text-right"><p>0.8741</p></td>
+<td class="text-right"><p>0.4905</p></td>
+<td class="text-right"><p>0.4704</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>5</p></td>
+<td class="text-right"><p>0.8640</p></td>
+<td class="text-right"><p>0.8697</p></td>
+<td class="text-right"><p>0.4704</p></td>
+<td class="text-right"><p>0.4532</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>4</p></td>
+<td class="text-right"><p>0.8531</p></td>
+<td class="text-right"><p>0.8632</p></td>
+<td class="text-right"><p>0.4385</p></td>
+<td class="text-right"><p>0.4364</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>3</p></td>
+<td class="text-right"><p>0.8380</p></td>
+<td class="text-right"><p>0.8539</p></td>
+<td class="text-right"><p>0.3975</p></td>
+<td class="text-right"><p>0.4076</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>2</p></td>
+<td class="text-right"><p>0.8167</p></td>
+<td class="text-right"><p>0.8418</p></td>
+<td class="text-right"><p>0.3408</p></td>
+<td class="text-right"><p>0.3742</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>1</p></td>
+<td class="text-right"><p>0.7735</p></td>
+<td class="text-right"><p>0.8083</p></td>
+<td class="text-right"><p>0.2398</p></td>
+<td class="text-right"><p>0.2718</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="egemaps-ccc">
+<h3>egemaps_ccc<a class="headerlink" href="#egemaps-ccc" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-right"><p>Window (s)</p></th>
+<th class="head text-right"><p>1-MAE E1</p></th>
+<th class="head text-right"><p>1-MAE E2</p></th>
+<th class="head text-right"><p>CCC E1</p></th>
+<th class="head text-right"><p>CCC E2</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-right"><p>15</p></td>
+<td class="text-right"><p>0.8710</p></td>
+<td class="text-right"><p>0.8710</p></td>
+<td class="text-right"><p>0.4908</p></td>
+<td class="text-right"><p>0.4908</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>14</p></td>
+<td class="text-right"><p>0.8704</p></td>
+<td class="text-right"><p>0.8699</p></td>
+<td class="text-right"><p>0.4886</p></td>
+<td class="text-right"><p>0.4848</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>13</p></td>
+<td class="text-right"><p>0.8702</p></td>
+<td class="text-right"><p>0.8692</p></td>
+<td class="text-right"><p>0.4870</p></td>
+<td class="text-right"><p>0.4817</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>12</p></td>
+<td class="text-right"><p>0.8691</p></td>
+<td class="text-right"><p>0.8677</p></td>
+<td class="text-right"><p>0.4793</p></td>
+<td class="text-right"><p>0.4775</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>11</p></td>
+<td class="text-right"><p>0.8682</p></td>
+<td class="text-right"><p>0.8661</p></td>
+<td class="text-right"><p>0.4742</p></td>
+<td class="text-right"><p>0.4700</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>10</p></td>
+<td class="text-right"><p>0.8683</p></td>
+<td class="text-right"><p>0.8639</p></td>
+<td class="text-right"><p>0.4733</p></td>
+<td class="text-right"><p>0.4571</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>9</p></td>
+<td class="text-right"><p>0.8668</p></td>
+<td class="text-right"><p>0.8613</p></td>
+<td class="text-right"><p>0.4674</p></td>
+<td class="text-right"><p>0.4373</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>8</p></td>
+<td class="text-right"><p>0.8641</p></td>
+<td class="text-right"><p>0.8589</p></td>
+<td class="text-right"><p>0.4623</p></td>
+<td class="text-right"><p>0.4237</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>7</p></td>
+<td class="text-right"><p>0.8627</p></td>
+<td class="text-right"><p>0.8575</p></td>
+<td class="text-right"><p>0.4634</p></td>
+<td class="text-right"><p>0.4155</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>6</p></td>
+<td class="text-right"><p>0.8612</p></td>
+<td class="text-right"><p>0.8558</p></td>
+<td class="text-right"><p>0.4589</p></td>
+<td class="text-right"><p>0.4013</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>5</p></td>
+<td class="text-right"><p>0.8585</p></td>
+<td class="text-right"><p>0.8531</p></td>
+<td class="text-right"><p>0.4518</p></td>
+<td class="text-right"><p>0.3826</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>4</p></td>
+<td class="text-right"><p>0.8539</p></td>
+<td class="text-right"><p>0.8483</p></td>
+<td class="text-right"><p>0.4314</p></td>
+<td class="text-right"><p>0.3626</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>3</p></td>
+<td class="text-right"><p>0.8483</p></td>
+<td class="text-right"><p>0.8391</p></td>
+<td class="text-right"><p>0.4081</p></td>
+<td class="text-right"><p>0.3228</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>2</p></td>
+<td class="text-right"><p>0.8368</p></td>
+<td class="text-right"><p>0.8222</p></td>
+<td class="text-right"><p>0.3416</p></td>
+<td class="text-right"><p>0.2646</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>1</p></td>
+<td class="text-right"><p>0.7991</p></td>
+<td class="text-right"><p>0.7898</p></td>
+<td class="text-right"><p>0.2446</p></td>
+<td class="text-right"><p>0.1749</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="avt-best-ccc">
+<h3>avt_best-ccc<a class="headerlink" href="#avt-best-ccc" title="Link to this heading">¶</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-right"><p>Window (s)</p></th>
+<th class="head text-right"><p>1-MAE E1</p></th>
+<th class="head text-right"><p>1-MAE E2</p></th>
+<th class="head text-right"><p>CCC E1</p></th>
+<th class="head text-right"><p>CCC E2</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-right"><p>15</p></td>
+<td class="text-right"><p>0.9074</p></td>
+<td class="text-right"><p>0.9074</p></td>
+<td class="text-right"><p>0.6901</p></td>
+<td class="text-right"><p>0.6901</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>14</p></td>
+<td class="text-right"><p>0.9056</p></td>
+<td class="text-right"><p>0.9062</p></td>
+<td class="text-right"><p>0.6830</p></td>
+<td class="text-right"><p>0.6861</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>13</p></td>
+<td class="text-right"><p>0.9031</p></td>
+<td class="text-right"><p>0.9056</p></td>
+<td class="text-right"><p>0.6745</p></td>
+<td class="text-right"><p>0.6842</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>12</p></td>
+<td class="text-right"><p>0.8984</p></td>
+<td class="text-right"><p>0.9050</p></td>
+<td class="text-right"><p>0.6561</p></td>
+<td class="text-right"><p>0.6838</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>11</p></td>
+<td class="text-right"><p>0.8918</p></td>
+<td class="text-right"><p>0.9039</p></td>
+<td class="text-right"><p>0.6319</p></td>
+<td class="text-right"><p>0.6812</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>10</p></td>
+<td class="text-right"><p>0.8832</p></td>
+<td class="text-right"><p>0.9023</p></td>
+<td class="text-right"><p>0.6030</p></td>
+<td class="text-right"><p>0.6768</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>9</p></td>
+<td class="text-right"><p>0.8725</p></td>
+<td class="text-right"><p>0.9009</p></td>
+<td class="text-right"><p>0.5737</p></td>
+<td class="text-right"><p>0.6720</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>8</p></td>
+<td class="text-right"><p>0.8655</p></td>
+<td class="text-right"><p>0.8988</p></td>
+<td class="text-right"><p>0.5734</p></td>
+<td class="text-right"><p>0.6645</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>7</p></td>
+<td class="text-right"><p>0.8351</p></td>
+<td class="text-right"><p>0.8967</p></td>
+<td class="text-right"><p>0.5305</p></td>
+<td class="text-right"><p>0.6574</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>6</p></td>
+<td class="text-right"><p>0.8322</p></td>
+<td class="text-right"><p>0.8941</p></td>
+<td class="text-right"><p>0.5228</p></td>
+<td class="text-right"><p>0.6486</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>5</p></td>
+<td class="text-right"><p>0.8267</p></td>
+<td class="text-right"><p>0.8907</p></td>
+<td class="text-right"><p>0.5124</p></td>
+<td class="text-right"><p>0.6365</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>4</p></td>
+<td class="text-right"><p>0.8219</p></td>
+<td class="text-right"><p>0.8881</p></td>
+<td class="text-right"><p>0.5030</p></td>
+<td class="text-right"><p>0.6321</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>3</p></td>
+<td class="text-right"><p>0.8144</p></td>
+<td class="text-right"><p>0.8834</p></td>
+<td class="text-right"><p>0.4835</p></td>
+<td class="text-right"><p>0.6173</p></td>
+</tr>
+<tr class="row-odd"><td class="text-right"><p>2</p></td>
+<td class="text-right"><p>0.8050</p></td>
+<td class="text-right"><p>0.8734</p></td>
+<td class="text-right"><p>0.4576</p></td>
+<td class="text-right"><p>0.5894</p></td>
+</tr>
+<tr class="row-even"><td class="text-right"><p>1</p></td>
+<td class="text-right"><p>0.7721</p></td>
+<td class="text-right"><p>0.8500</p></td>
+<td class="text-right"><p>0.3969</p></td>
+<td class="text-right"><p>0.5333</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="findings">
+<h3>Findings<a class="headerlink" href="#findings" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>Accuracy falls smoothly, no cliff. 15 s to 8 s costs CCC 0.04 (wavlm, 0.560 to 0.521), 0.03 (egemaps, 0.491 to 0.462) and 0.03 (AVT center, 0.690 to 0.665).</p></li>
+<li><p>Below ~5 s CCC drops fast; at 1 s it is ~0.24 (wavlm, egemaps) and 0.40 / 0.53 (AVT head / center).</p></li>
+<li><p>1-MAE hides the loss: wavlm falls under the train-mean baseline (0.8814) at &lt;= 7 s, and egemaps is under it even at 15 s (0.871, an L1-style metric rewards shrinking to the mean). Read CCC.</p></li>
+<li><p>AVT is the most robust, mainly with a centered window: CCC 0.66 at 7 s, 0.53 at 1 s, 1-MAE above the baseline down to 3 s. Head-only AVT loses much more (0.57 at 8 s); part of that is the crude token-fraction text cut (E1 has a step at 7-8 s).</p></li>
+<li><p>Audio models (wavlm, egemaps): head and center are close for wavlm; egemaps is worse with a centered window (the head carries more for it).</p></li>
+<li><p><strong>Recommendation:</strong> &gt;= 8 s keeps the loss small for every model (AVT: center-like input; head-only AVT already loses 0.12 CCC at 8 s). 5 s is a floor (CCC loss 0.04-0.09); below 3 s predictions are unreliable. Prefer <code class="docutils literal notranslate"><span class="pre">avt_best-ccc</span></code> for short clips.</p></li>
+</ul>
+</section>
+</section>
 </section>
 
         </article>
@@ -653,6 +1000,13 @@ almost none of WavLM’s 768 dimensions. WavLM contains much of eGeMAPS and a lo
 <li><a class="reference internal" href="#results">Results</a></li>
 <li><a class="reference internal" href="#linear-probe-can-wavlm-reconstruct-egemaps">Linear probe: can WavLM reconstruct eGeMAPS?</a><ul>
 <li><a class="reference internal" href="#per-lld-test-r2">Per-LLD test R2</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#clip-length-masking-the-input-window">Clip length: masking the input window</a><ul>
+<li><a class="reference internal" href="#wavlm-best-ccc">wavlm_best-ccc</a></li>
+<li><a class="reference internal" href="#egemaps-ccc">egemaps_ccc</a></li>
+<li><a class="reference internal" href="#avt-best-ccc">avt_best-ccc</a></li>
+<li><a class="reference internal" href="#findings">Findings</a></li>
 </ul>
 </li>
 </ul>
