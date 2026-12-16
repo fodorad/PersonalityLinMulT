@@ -6,7 +6,7 @@
         visual-marlin-fi visual-dinov2-fi visual-emotieffnet-fi visual-farl-fi visual-fi \
         features-fi hdf5-fi hdf5-fi-smoke pipeline-fi push-fi-h5 pull-fi-h5 \
         push-fi-audio-only-h5 pull-fi-audio-only-h5 push-hf-card \
-        push-champion-model pull-champion-model push-hf-model-card push-hf-space tail-report \
+        push-champion-model pull-champion-model push-hf-model-card push-hf-space tail-report window-report \
         train-fi-bigfive train-fi-interview train-fi-bigfive-mult \
         train-fi-a train-fi-wavlm train-fi-emotion2vec train-fi-audio-group lr-find-fi-wavlm \
         train-fi-windows train-fi-smoke train-fi-random-l1 ablation ablation-smoke mlflow-ui \
@@ -39,7 +39,7 @@ help:
 	@echo "FI training:         train-fi-bigfive | train-fi-interview | train-fi-bigfive-mult |"
 	@echo "                     train-fi-windows | train-fi-smoke | mlflow-ui"
 	@echo "FI audio group:      train-fi-a | train-fi-wavlm | train-fi-emotion2vec | train-fi-audio-group"
-	@echo "FI baselines:        baseline-fi-mean | train-fi-random-l1 | tail-report"
+	@echo "FI baselines:        baseline-fi-mean | train-fi-random-l1 | tail-report | window-report"
 	@echo "FI eGeMAPS probe:    acoustic-wavlm-random-fi | probe-fi-egemaps"
 	@echo "FI LR range test:    lr-find-fi-wavlm"
 	@echo "FI ablation:         ablation-smoke | ablation"
@@ -492,6 +492,10 @@ train-fi-interview:
 # Train-mean predictor: what "learn nothing" scores on test (no training).
 tail-report:
 	uv run python -m personalitylinmult.train.tail_report
+
+# Accuracy vs. input window (15 -> 1 s, rest masked) for the audio champions.
+window-report:
+	uv run python -m personalitylinmult.train.window_report $(ARGS)
 
 baseline-fi-mean:
 	uv run python -m personalitylinmult.train.mean_baseline $(ARGS)

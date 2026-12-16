@@ -377,6 +377,12 @@ the [Pretrained models](#pretrained-models) table above:
 make push-champion-model MODEL_ID=wavlm_best-ccc CKPT=<path/to/best.ckpt>
 ```
 
+## Clip length: how short can the input be?
+
+Pretrained models were trained on ~15 s clips. Masking the input down to N s (no retraining; E1 keeps the first N s, E2 the middle N s) shows a smooth decline: 15 to 8 s costs ~0.03-0.04 CCC, 5 s ~0.04-0.09, and below 3 s predictions are unreliable. Use **>= 8 s** when possible; `avt_best-ccc` is the most robust. Figures, tables and details: [docs/experiments.md](docs/experiments.md#clip-length-masking-the-input-window). Reproduce with `make window-report`.
+
+![CCC vs input window](docs/assets/window_sweep_ccc.png)
+
 # ONNX optimization
 
 An optional, PyTorch/Lightning-free inference path (`[onnx]` extra), applied
