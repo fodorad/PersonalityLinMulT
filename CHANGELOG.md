@@ -11,6 +11,18 @@ Conventional Commits.
 
 ---
 
+## [3.3.0](https://github.com/fodorad/PersonalityLinMulT/compare/v3.2.1...v3.3.0) (2026-12-16)
+
+
+### Features
+
+* clip-length sweep, mask the input window from 15 s to 1 s ([#45](https://github.com/fodorad/PersonalityLinMulT/issues/45)) ([4e49953](https://github.com/fodorad/PersonalityLinMulT/commit/4e4995374917e28a3987f40f0f2fef5d23cc4877))
+
+
+### Bug Fixes
+
+* make raw-audio and video inference work on Windows ([#43](https://github.com/fodorad/PersonalityLinMulT/issues/43)) ([af8f251](https://github.com/fodorad/PersonalityLinMulT/commit/af8f251a7388766abd5c2a89bb0bcf87f28d43b9))
+
 ## [3.2.1](https://github.com/fodorad/PersonalityLinMulT/compare/v3.2.0...v3.2.1) (2026-12-10)
 
 
