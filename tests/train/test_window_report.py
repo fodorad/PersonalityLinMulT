@@ -1,5 +1,6 @@
 """Tests for the clip-length sweep: masking, scoring, table, figure."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,7 +12,9 @@ from personalitylinmult.train.window_report import (
     plot_overlay,
     plot_sweep,
     score,
+    score_batches,
     to_markdown,
+    write_outputs,
 )
 
 
@@ -132,6 +135,29 @@ class TestOutputs(unittest.TestCase):
             path = Path(tmp) / "overlay.png"
             plot_overlay(models, "ccc", 0.88, path)
             self.assertGreater(path.stat().st_size, 0)
+
+
+class TestScoreBatches(unittest.TestCase):
+    def _run(self, seconds=(15, 1)):
+        batches = [_batch(), _batch()]
+        forward = lambda inputs, masks: inputs[0].mean(dim=(1, 2)).unsqueeze(1).expand(-1, 5)  # noqa: E731
+        return score_batches(forward, ["wavlm"], batches, {"wavlm": 10.0}, ["text"], seconds)
+
+    def test_returns_a_score_per_mode_and_window(self):
+        res = self._run()
+        self.assertEqual(set(res), {"head", "center"})
+        self.assertEqual(set(res["head"]), {15, 1})
+        self.assertEqual(res["head"][15], res["center"][15])
+
+    def test_write_outputs_creates_every_artifact(self):
+        res = self._run(seconds=tuple(range(15, 0, -1)))
+        with tempfile.TemporaryDirectory() as tmp:
+            out, figs = Path(tmp) / "out", Path(tmp) / "figs"
+            out.mkdir()
+            write_outputs({"m": res}, 0.88, out, figs)
+            self.assertTrue((out / "window_sweep_m.md").exists())
+            self.assertIn("m", json.loads((out / "window_sweep.json").read_text())["models"])
+            self.assertEqual(len(list(figs.glob("*.png"))), 4)
 
 
 if __name__ == "__main__":

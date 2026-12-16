@@ -40,7 +40,7 @@ from personalitylinmult.train.metrics import (
 from personalitylinmult.train.tail_report import ENTRIES, H5_PATH, RUNS_DIR, TRAITS, Entry
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Iterable, Sequence
 
 logger = logging.getLogger(__name__)
 """Module-level logger."""
@@ -182,14 +182,40 @@ def sweep(
     rates = {v.name: v.rate_hz for v in dataset.views if v.rate_hz is not None}
     untimed = [v.name for v in dataset.views if v.rate_hz is None]
 
+    return score_batches(
+        module, module.feature_names, datamodule.test_dataloader(), rates, untimed, seconds
+    )
+
+
+def score_batches(
+    forward: Callable[[list[torch.Tensor], list[torch.Tensor]], torch.Tensor],
+    feature_names: Sequence[str],
+    batches: Iterable[dict[str, torch.Tensor]],
+    rates: dict[str, float],
+    untimed: Sequence[str],
+    seconds: Sequence[int],
+) -> dict[str, dict[int, dict[str, Any]]]:
+    """Score ``forward`` on ``batches`` for every window and experiment in one pass.
+
+    Args:
+        forward (Callable): ``forward(inputs, masks)`` returning ``(B, 5)`` predictions.
+        feature_names (Sequence[str]): Features fed to ``forward``.
+        batches (Iterable[dict[str, torch.Tensor]]): Collated batches with ``targets``.
+        rates (dict[str, float]): Frame rate per timed feature.
+        untimed (Sequence[str]): Token-level features cut by fraction.
+        seconds (Sequence[int]): Kept seconds, one score per value.
+
+    Returns:
+        dict[str, dict[int, dict[str, Any]]]: ``{mode: {seconds: score(...)}}``.
+    """
     preds: dict[tuple[str, int], list[torch.Tensor]] = {(m, s): [] for m in MODES for s in seconds}
     targets: list[torch.Tensor] = []
-    for batch in datamodule.test_dataloader():
+    for batch in batches:
         targets.append(batch["targets"])
         for mode, s in preds:
             cut = mask_window(batch, rates, s, mode, untimed)
-            inputs, masks, _ = unpack_batch(cut, module.feature_names)
-            preds[mode, s].append(module(inputs, masks))
+            inputs, masks, _ = unpack_batch(cut, feature_names)
+            preds[mode, s].append(forward(inputs, masks))
     target = torch.cat(targets)
     return {m: {s: score(torch.cat(preds[m, s]), target) for s in seconds} for m in MODES}
 
@@ -313,20 +339,37 @@ def main() -> None:
     all_results: dict[str, dict[str, dict[int, dict[str, Any]]]] = {}
     for model_id in args.models:
         logger.info(f"Sweeping {model_id}")
-        results = sweep(by_id[model_id])
-        all_results[model_id] = results
+        all_results[model_id] = sweep(by_id[model_id])
+    write_outputs(all_results, baseline_mae, args.out_dir, args.fig_dir)
+
+
+def write_outputs(
+    all_results: dict[str, dict[str, dict[int, dict[str, Any]]]],
+    baseline_mae: float,
+    out_dir: Path,
+    fig_dir: Path,
+) -> None:
+    """Write each model's table and figures, the overlay figures and the JSON.
+
+    Args:
+        all_results (dict): ``{model_id: sweep(...)}``.
+        baseline_mae (float): Train-mean 1-MAE, drawn as a reference line and stored.
+        out_dir (Path): Directory for the Markdown tables and ``window_sweep.json``.
+        fig_dir (Path): Directory for the figures.
+    """
+    for model_id, results in all_results.items():
         table = to_markdown(results)
-        logger.info(f"\n{table}")
-        (args.out_dir / f"window_sweep_{model_id}.md").write_text(table + "\n")
+        logger.info(f"{model_id}\n{table}")
+        (out_dir / f"window_sweep_{model_id}.md").write_text(table + "\n")
         for mode, name in MODES.items():
             plot_sweep(
                 f"{model_id} {name} ({mode})",
                 results[mode],
                 baseline_mae,
-                args.fig_dir / f"window_sweep_{model_id}_{name}.png",
+                fig_dir / f"window_sweep_{model_id}_{name}.png",
             )
     for metric in METRICS:
-        plot_overlay(all_results, metric, baseline_mae, args.fig_dir / f"window_sweep_{metric}.png")
+        plot_overlay(all_results, metric, baseline_mae, fig_dir / f"window_sweep_{metric}.png")
     payload = {
         "train_mean_one_minus_mae": baseline_mae,
         "models": {
@@ -334,7 +377,7 @@ def main() -> None:
             for m, res in all_results.items()
         },
     }
-    (args.out_dir / "window_sweep.json").write_text(json.dumps(payload, indent=2))
+    (out_dir / "window_sweep.json").write_text(json.dumps(payload, indent=2))
 
 
 if __name__ == "__main__":
