@@ -599,12 +599,14 @@ almost none of WavLM’s 768 dimensions. WavLM contains much of eGeMAPS and a lo
 <li><p><strong>E1 <code class="docutils literal notranslate"><span class="pre">head</span></code></strong>: keep the first N s, mask the end.</p></li>
 <li><p><strong>E2 <code class="docutils literal notranslate"><span class="pre">center</span></code></strong>: keep the middle N s, mask start and end.</p></li>
 <li><p>Frame features keep <code class="docutils literal notranslate"><span class="pre">round(rate_hz</span> <span class="pre">*</span> <span class="pre">N)</span></code> frames. Text (AVT) is token-level with no timestamps, so it keeps the fraction N/15 of each clip’s real tokens (head or middle): approximate.</p></li>
-<li><p>Metrics: mean over the 5 traits of 1-MAE and CCC (per-trait values in <code class="docutils literal notranslate"><span class="pre">results/FI/bigfive/window_sweep.json</span></code>). Train-mean baseline 1-MAE = 0.8814.</p></li>
+<li><p>Metrics: mean over the 5 traits of 1-MAE, CCC, Pearson r and std ratio (prediction / target spread, ideal 1.0; per-trait values in <code class="docutils literal notranslate"><span class="pre">results/FI/bigfive/window_sweep.json</span></code>). Train-mean baseline 1-MAE = 0.8814.</p></li>
 <li><p>N = 15 reproduces the pretrained-model tables (sanity check).</p></li>
 </ul>
 <p>Reproduce: <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">window-report</span></code>.</p>
 <p><img alt="CCC vs window" src="_images/window_sweep_ccc.png" />
-<img alt="1-MAE vs window" src="_images/window_sweep_one_minus_mae.png" /></p>
+<img alt="1-MAE vs window" src="_images/window_sweep_one_minus_mae.png" />
+<img alt="Pearson r vs window" src="_images/window_sweep_pearson_r.png" />
+<img alt="std ratio vs window" src="_images/window_sweep_std_ratio.png" /></p>
 <p>Per-model figures: <code class="docutils literal notranslate"><span class="pre">assets/window_sweep_&lt;model&gt;_{E1,E2}.png</span></code>.</p>
 <section id="wavlm-best-ccc">
 <h3>wavlm_best-ccc<a class="headerlink" href="#wavlm-best-ccc" title="Link to this heading">¶</a></h3>
@@ -935,6 +937,7 @@ almost none of WavLM’s 768 dimensions. WavLM contains much of eGeMAPS and a lo
 <li><p>1-MAE hides the loss: wavlm falls under the train-mean baseline (0.8814) at &lt;= 7 s, and egemaps is under it even at 15 s (0.871, an L1-style metric rewards shrinking to the mean). Read CCC.</p></li>
 <li><p>AVT is the most robust, mainly with a centered window: CCC 0.66 at 7 s, 0.53 at 1 s, 1-MAE above the baseline down to 3 s. Head-only AVT loses much more (0.57 at 8 s); part of that is the crude token-fraction text cut (E1 has a step at 7-8 s).</p></li>
 <li><p>Audio models (wavlm, egemaps): head and center are close for wavlm; egemaps is worse with a centered window (the head carries more for it).</p></li>
+<li><p>Pearson r drops much less than CCC (AVT: 0.71 at 15 s, 0.62 at 1 s): ranking stays good, what breaks is scale and calibration. The std ratio shows it: it rises from ~1.0 at 15 s to ~1.6-1.8 at 1 s, so short clips make predictions too spread out, not collapsed (AVT head: step at 7-8 s from the token cut).</p></li>
 <li><p><strong>Recommendation:</strong> &gt;= 8 s keeps the loss small for every model (AVT: center-like input; head-only AVT already loses 0.12 CCC at 8 s). 5 s is a floor (CCC loss 0.04-0.09); below 3 s predictions are unreliable. Prefer <code class="docutils literal notranslate"><span class="pre">avt_best-ccc</span></code> for short clips.</p></li>
 </ul>
 </section>
