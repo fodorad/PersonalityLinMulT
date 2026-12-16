@@ -281,7 +281,8 @@ def plot_overlay(
 ) -> None:
     """Overlay every model and both experiments for one metric.
 
-    Colour is the model, solid is E1 (first N s kept), dashed is E2 (middle N s kept).
+    Colour is the model; solid line with stars is E1 (first N s kept), dashed line with
+    circles is E2 (middle N s kept).
 
     Args:
         models (dict[str, dict[str, dict[int, dict[str, Any]]]]): ``{model_id: sweep(...)}``.
@@ -295,14 +296,14 @@ def plot_overlay(
     for color, (model_id, by_mode) in zip(
         (f"C{i}" for i in range(10)), models.items(), strict=False
     ):
-        for mode, style in (("head", "-"), ("center", "--")):
+        for mode, style, marker in (("head", "-", "*"), ("center", "--", "o")):
             seconds = sorted(by_mode[mode])
             ax.plot(
                 seconds,
                 [by_mode[mode][s][metric] for s in seconds],
                 style,
-                marker="*",
-                markersize=10,
+                marker=marker,
+                markersize=10 if marker == "*" else 7,
                 color=color,
                 label=f"{model_id} {MODES[mode]}",
             )
