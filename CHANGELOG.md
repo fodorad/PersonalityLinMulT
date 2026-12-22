@@ -11,6 +11,13 @@ Conventional Commits.
 
 ---
 
+## [3.4.0](https://github.com/fodorad/PersonalityLinMulT/compare/v3.3.0...v3.4.0) (2026-12-22)
+
+
+### Features
+
+* window sweep overlays with distinct E1/E2 markers, plus Pearson r and std ratio ([#46](https://github.com/fodorad/PersonalityLinMulT/issues/46)) ([92873c5](https://github.com/fodorad/PersonalityLinMulT/commit/92873c5d4d608606ab1980d578e1198041def4a1))
+
 ## [3.3.0](https://github.com/fodorad/PersonalityLinMulT/compare/v3.2.1...v3.3.0) (2026-12-16)
 
 
